@@ -145,7 +145,7 @@ npm run package
 安装生成的 VSIX：
 
 ```bash
-code --install-extension claude-code-zh-cn-patch-helper-0.2.0.vsix
+code --install-extension claude-code-zh-cn-patch-helper-0.2.1.vsix
 ```
 
 随后打开 VS Code 命令面板，执行：
@@ -195,6 +195,10 @@ npm run restore
 ```
 
 ## 更新日志
+
+### 2026-09-03（v0.2.1，扩展名称中文化）
+
+- 将扩展展示名称更新为 `Claude Code zh-CN（中文汉化包）`
 
 ### 2026-09-03（v0.2.0，自动化与自定义规则）
 

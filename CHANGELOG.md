@@ -1,5 +1,15 @@
 # 更新日志 / Changelog
 
+## 0.2.1
+
+### 中文
+
+- 将扩展展示名称更新为 `Claude Code zh-CN（中文汉化包）`。
+
+### English
+
+- Updated the extension display name to `Claude Code zh-CN（中文汉化包）`.
+
 ## 0.2.0
 
 ### 中文

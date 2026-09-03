@@ -1,8 +1,8 @@
 {
   "name": "claude-code-zh-cn-patch-helper",
-  "displayName": "Claude Code Zh-CN Patch Helper",
+  "displayName": "Claude Code zh-CN（中文汉化包）",
   "description": "Unofficial zh-CN UI patch helper for the Claude Code VS Code extension.",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "publisher": "shanjiancaofu",
   "icon": "media/icon.png",
   "galleryBanner": {
