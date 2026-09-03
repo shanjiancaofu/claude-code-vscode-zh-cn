@@ -6,6 +6,7 @@ import { showLatestReport } from "../core/report";
 import { getStatus, saveStatusReport } from "../core/status";
 import { detectExtensions } from "../core/detector";
 import { PatchReport, PatchStatus } from "../core/types";
+import { reapplyPatch } from "../core/reapply";
 
 function optionValue(args: string[], ...names: string[]): string | undefined {
   for (const name of names) {
@@ -50,11 +51,12 @@ Usage:
   npm run status
   npm run dry-run
   npm run apply
+  npm run reapply
   npm run restore
   npm run report
 
 Direct CLI:
-  claude-code-zh-cn-patch <apply|restore|status|report|list> [options]
+  claude-code-zh-cn-patch <apply|reapply|restore|status|report|list> [options]
 
 Options:
   --dry-run          Preview without writing files
@@ -92,6 +94,9 @@ export async function runCli(args = process.argv.slice(2)): Promise<void> {
   }
   if (command === "restore") {
     return printReport(await restoreOriginalFiles({ mode: "cli", targetPath }));
+  }
+  if (command === "reapply") {
+    return printReport(await reapplyPatch({ mode: "cli", targetPath }));
   }
   if (command !== "apply") throw new Error(`未知命令：${command}`);
 

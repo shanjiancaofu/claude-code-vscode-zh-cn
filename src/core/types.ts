@@ -5,8 +5,23 @@ export interface RuntimeOptions {
   mode: RuntimeMode;
   dryRun?: boolean;
   targetPath?: string;
+  preTranslationRules?: TranslationRule[];
+  postTranslationRules?: TranslationRule[];
   /** Internal/test override. Normal users always use the bundled translation pack. */
   translationPath?: string;
+}
+
+export interface TranslationRule {
+  original: string;
+  chinese: string;
+  regex?: boolean;
+  flags?: string;
+  replaceAll?: boolean;
+}
+
+export interface TranslationPipelineOptions {
+  preRules?: TranslationRule[];
+  postRules?: TranslationRule[];
 }
 
 export interface TargetExtensionInfo {
@@ -31,6 +46,13 @@ export interface TranslationPack {
   host: TranslationMap;
   rawFragments: TranslationMap;
   package: TranslationMap;
+  settings?: SettingsTranslationMap;
+}
+
+export interface SettingsTranslationMap {
+  descriptions?: TranslationMap;
+  markdownDescriptions?: TranslationMap;
+  enumDescriptions?: Record<string, string[]>;
 }
 
 export interface PatchFileResult {

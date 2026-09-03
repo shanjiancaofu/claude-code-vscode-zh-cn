@@ -3,7 +3,13 @@ import path from "node:path";
 import { PATCH_FILES } from "./constants";
 import { sha256 } from "./checksum";
 import { replaceFile } from "./replacement";
-import { PatchFileResult, PatchStatus, TargetExtensionInfo, TranslationPack } from "./types";
+import {
+  PatchFileResult,
+  PatchStatus,
+  TargetExtensionInfo,
+  TranslationPack,
+  TranslationPipelineOptions
+} from "./types";
 import { findLatestBackup } from "./backup";
 
 export interface ScannedFile extends PatchFileResult {
@@ -11,12 +17,16 @@ export interface ScannedFile extends PatchFileResult {
   patchedContent: Buffer;
 }
 
-export async function scanTarget(target: TargetExtensionInfo, pack: TranslationPack): Promise<ScannedFile[]> {
+export async function scanTarget(
+  target: TargetExtensionInfo,
+  pack: TranslationPack,
+  options: TranslationPipelineOptions = {}
+): Promise<ScannedFile[]> {
   const results: ScannedFile[] = [];
   for (const relativePath of PATCH_FILES) {
     const absolutePath = path.join(target.path, relativePath);
     const originalContent = await fs.readFile(absolutePath);
-    const replacement = replaceFile(relativePath, originalContent.toString("utf8"), pack);
+    const replacement = replaceFile(relativePath, originalContent.toString("utf8"), pack, options);
     const patchedContent = Buffer.from(replacement.content, "utf8");
     results.push({
       relativePath,
@@ -31,8 +41,12 @@ export async function scanTarget(target: TargetExtensionInfo, pack: TranslationP
   return results;
 }
 
-export async function checkPatchStatus(target: TargetExtensionInfo, pack: TranslationPack): Promise<PatchStatus> {
-  const files = await scanTarget(target, pack);
+export async function checkPatchStatus(
+  target: TargetExtensionInfo,
+  pack: TranslationPack,
+  options: TranslationPipelineOptions = {}
+): Promise<PatchStatus> {
+  const files = await scanTarget(target, pack, options);
   const backup = await findLatestBackup(target);
   let patched = false;
   if (backup) {

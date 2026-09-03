@@ -1,5 +1,31 @@
 # 更新日志 / Changelog
 
+## 0.2.0
+
+### 中文
+
+- 新增启动自动汉化与 Claude Code 更新后自动补丁，默认开启并允许在设置中关闭。
+- 新增前置、内置、后置三阶段翻译规则，支持自定义字符串与正则规则。
+- 新增 IPC 协议字符串保护，避免误翻译 `sendRequest` / `postMessage` 的 `type` 和 `command` 值。
+- 新增 VS Code API 扩展定位、状态栏入口、打开设置和重新应用规则命令。
+- 重新应用规则会从可信原始备份完整重建，失败时逐字节恢复操作前状态。
+- 状态栏会动态显示已应用、待处理、运行中和失败状态；自动任务失败时提供日志与设置入口。
+- 设置面板翻译支持按稳定配置键覆盖 `description`、`markdownDescription` 和枚举说明。
+- 新增参考翻译差异工具，分类输出缺失、冲突和疑似 IPC 协议条目。
+- 保留外置备份、SHA-256 校验、增量更新和外部修改保护机制。
+
+### English
+
+- Added startup and post-update automatic patching, enabled by default and configurable in Settings.
+- Added pre/built-in/post translation stages with custom literal and regular-expression rules.
+- Added IPC protocol protection for `type` and `command` values sent through `sendRequest` and `postMessage`.
+- Added VS Code API discovery, a status-bar entry, settings command, and translation reapply command.
+- Reapply now rebuilds from the trusted original backup and restores exact pre-operation bytes on failure.
+- Added dynamic patched/pending/running/error status-bar states and actionable automatic-patch failure notifications.
+- Added stable configuration-key translations for descriptions, Markdown descriptions, and enum descriptions.
+- Added a reference translation diff tool that separates missing, conflicting, and possible IPC entries.
+- Kept external backups, SHA-256 validation, safe incremental updates, and external-change protection.
+
 ## 0.1.2
 
 ### 中文

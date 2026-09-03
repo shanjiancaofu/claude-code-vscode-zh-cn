@@ -27,5 +27,15 @@ export async function loadTranslationPack(file = defaultTranslationPath()): Prom
   validateMap("host", pack.host);
   validateMap("rawFragments", pack.rawFragments);
   validateMap("package", pack.package);
+  if (pack.settings) {
+    validateMap("settings.descriptions", pack.settings.descriptions ?? {});
+    validateMap("settings.markdownDescriptions", pack.settings.markdownDescriptions ?? {});
+    const enumDescriptions = pack.settings.enumDescriptions ?? {};
+    for (const [key, values] of Object.entries(enumDescriptions)) {
+      if (!key || !Array.isArray(values) || values.some(value => typeof value !== "string" || !value)) {
+        throw new Error(`翻译组 settings.enumDescriptions.${key} 无效。`);
+      }
+    }
+  }
   return pack;
 }

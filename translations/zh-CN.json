@@ -2,7 +2,7 @@
   "meta": {
     "name": "zh-CN",
     "description": "Simplified Chinese UI translations for Claude Code VS Code",
-    "version": "0.1.2",
+    "version": "0.2.0",
     "targetExtension": "anthropic.claude-code"
   },
   "locale": "zh-CN",
@@ -1446,5 +1446,51 @@
     "When enabled, use Ctrl/Cmd+Enter to send prompts instead of just Enter. This allows Enter to create new lines.": "启用后使用 Ctrl/Cmd+Enter 发送消息，Enter 用于换行。",
     "When true, never prompt for login/authentication in the extension. Used when authentication is handled externally.": "启用后扩展不再提示登录或身份验证，适用于由外部系统处理身份验证的情况。",
     "Your AI coding partner": "你的 AI 编程伙伴"
+  },
+  "settings": {
+    "descriptions": {
+      "claudeCode.environmentVariables": "启动 Claude 时设置的环境变量。建议优先在 Claude 的 settings.json 中配置。",
+      "claudeCode.useTerminal": "在终端而非原生 UI 中启动 Claude。",
+      "claudeCode.allowDangerouslySkipPermissions": "允许绕过权限模式。仅建议在无法访问网络的沙箱环境中使用。",
+      "claudeCode.claudeProcessWrapper": "用于启动 Claude 进程的可执行文件路径。",
+      "claudeCode.respectGitIgnore": "执行文件搜索时遵循 .gitignore 文件。",
+      "claudeCode.initialPermissionMode": "新对话使用的初始权限模式。",
+      "claudeCode.disableLoginPrompt": "不在扩展中提示登录或身份验证，适用于外部认证环境。",
+      "claudeCode.autosave": "Claude 读取或写入文件前自动保存。",
+      "claudeCode.useCtrlEnterToSend": "使用 Ctrl/Cmd+Enter 发送提示，Enter 用于换行。",
+      "claudeCode.preferredLocation": "Claude 默认打开的位置。",
+      "claudeCode.enableNewConversationShortcut": "Claude 获得焦点时使用 Cmd/Ctrl+N 开始新对话。",
+      "claudeCode.enableReopenClosedSessionShortcut": "使用 Cmd/Ctrl+Shift+T 重新打开最近关闭的 Claude 会话标签页。",
+      "claudeCode.hideOnboarding": "隐藏 Claude Code 的入门清单。",
+      "claudeCode.usePythonEnvironment": "运行 Claude 时自动激活工作区的 Python 环境。"
+    },
+    "markdownDescriptions": {
+      "claudeCode.environmentVariables": "**环境变量：** 启动 Claude 时设置的环境变量。建议优先在 Claude 的 settings.json 中配置。",
+      "claudeCode.useTerminal": "**使用终端：** 在终端而非原生 UI 中启动 Claude。",
+      "claudeCode.allowDangerouslySkipPermissions": "**允许绕过权限：** 允许绕过权限模式。仅建议在无法访问网络的沙箱环境中使用。",
+      "claudeCode.claudeProcessWrapper": "**进程包装器：** 用于启动 Claude 进程的可执行文件路径。",
+      "claudeCode.respectGitIgnore": "**遵循 Git 忽略规则：** 执行文件搜索时遵循 .gitignore 文件。",
+      "claudeCode.initialPermissionMode": "**初始权限模式：** 新对话使用的初始权限模式。",
+      "claudeCode.disableLoginPrompt": "**禁用登录提示：** 不在扩展中提示登录或身份验证，适用于外部认证环境。",
+      "claudeCode.autosave": "**自动保存：** Claude 读取或写入文件前自动保存。",
+      "claudeCode.useCtrlEnterToSend": "**发送快捷键：** 使用 Ctrl/Cmd+Enter 发送提示，Enter 用于换行。",
+      "claudeCode.preferredLocation": "**首选位置：** Claude 默认打开的位置。",
+      "claudeCode.enableNewConversationShortcut": "**新建对话快捷键：** Claude 获得焦点时使用 Cmd/Ctrl+N 开始新对话。",
+      "claudeCode.enableReopenClosedSessionShortcut": "**恢复会话快捷键：** 使用 Cmd/Ctrl+Shift+T 重新打开最近关闭的 Claude 会话标签页。",
+      "claudeCode.hideOnboarding": "**隐藏入门引导：** 隐藏 Claude Code 的入门清单。",
+      "claudeCode.usePythonEnvironment": "**Python 环境：** 运行 Claude 时自动激活工作区的 Python 环境。"
+    },
+    "enumDescriptions": {
+      "claudeCode.initialPermissionMode": [
+        "默认：使用默认权限模式",
+        "自动接受编辑：自动接受文件编辑",
+        "计划模式：编辑前先制定计划",
+        "绕过权限：跳过所有权限确认"
+      ],
+      "claudeCode.preferredLocation": [
+        "侧边栏（右侧）",
+        "面板（新标签页）"
+      ]
+    }
   }
 }

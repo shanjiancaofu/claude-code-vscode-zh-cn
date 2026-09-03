@@ -11,7 +11,10 @@ import { writeFileAtomic, writeJson } from "../utils/fs";
 export async function applyPatch(options: RuntimeOptions): Promise<PatchReport> {
   const target = await detectLatestExtension(options.targetPath);
   const pack = await loadTranslationPack(options.translationPath);
-  const scanned = await scanTarget(target, pack);
+  const scanned = await scanTarget(target, pack, {
+    preRules: options.preTranslationRules,
+    postRules: options.postTranslationRules
+  });
   const files = scanned.map(({ originalContent: _original, patchedContent: _patched, ...file }) => file);
   const warnings: string[] = [];
   if (target.version !== pack.testedExtensionVersion) {

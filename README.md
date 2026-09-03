@@ -10,9 +10,9 @@
 [![Marketplace Installs](https://img.shields.io/visual-studio-marketplace/i/shanjiancaofu.claude-code-zh-cn-patch-helper)](https://marketplace.visualstudio.com/items?itemName=shanjiancaofu.claude-code-zh-cn-patch-helper)
 [![License](https://img.shields.io/github/license/shanjiancaofu/claude-code-vscode-zh-cn)](./LICENSE)
 
-这是一个非官方、由用户主动触发的 Claude Code VS Code 扩展中文 UI 补丁工具。
+这是一个非官方、安全可恢复的 Claude Code VS Code 扩展中文 UI 补丁工具。
 
-本项目不包含、不分发 Claude Code 插件本体、修改后的 VSIX 或 Anthropic 源码。用户需要自行安装官方 Claude Code 扩展；工具只在用户确认后替换本地扩展中的可见 UI 文案。
+本项目不包含、不分发 Claude Code 插件本体、修改后的 VSIX 或 Anthropic 源码。用户需要自行安装官方 Claude Code 扩展；工具只替换本地扩展中的可见 UI 文案，并保留经过哈希校验的原始备份。
 
 ## 安装与首次使用
 
@@ -28,7 +28,7 @@
 code --install-extension shanjiancaofu.claude-code-zh-cn-patch-helper
 ```
 
-> 安装本扩展不会自动修改 Claude Code。只有用户主动执行 `Apply Patch` 并确认后才会写入文件。
+> 默认会在 VS Code 启动后检查并补齐汉化，并在 Claude Code 安装或升级后重新应用。可在设置中关闭自动应用，也可以随时手动恢复原始文件。
 
 ## 效果预览
 
@@ -78,6 +78,13 @@ code --install-extension shanjiancaofu.claude-code-zh-cn-patch-helper
 - 在扩展目录外创建带时间戳、SHA-256 校验的备份
 - 恢复时校验路径、版本和文件哈希，避免误覆盖
 - 提供状态检查和 JSON 补丁报告
+- 默认在 VS Code 启动时、Claude Code 更新后自动补齐翻译（可在设置中关闭）
+- 支持前置/内置/后置三阶段规则，以及自定义字符串和正则规则
+- 保护 `sendRequest` / `postMessage` 的 IPC 协议标识符，避免误翻译破坏通信
+- 从可信英文备份完整重新应用规则，删除旧规则后不会遗留旧译文
+- 动态状态栏与自动失败提醒，可直接查看日志或打开设置
+- 按稳定配置键翻译设置说明，降低上游英文调整造成的失配
+- 提供参考翻译差异工具，区分缺失、冲突和疑似协议条目
 - 不收集遥测，不上传文件，不读取用户项目代码
 
 ## 其他安装方式
@@ -105,6 +112,18 @@ npm run restore
 npm run report
 ```
 
+完整重新应用当前规则：
+
+```bash
+npm run reapply
+```
+
+审计参考翻译：
+
+```bash
+npm run compare:translations -- /path/to/reference/translations/built-in.json
+```
+
 指定非标准扩展目录：
 
 ```bash
@@ -126,7 +145,7 @@ npm run package
 安装生成的 VSIX：
 
 ```bash
-code --install-extension claude-code-zh-cn-patch-helper-0.1.2.vsix
+code --install-extension claude-code-zh-cn-patch-helper-0.2.0.vsix
 ```
 
 随后打开 VS Code 命令面板，执行：
@@ -136,12 +155,20 @@ code --install-extension claude-code-zh-cn-patch-helper-0.1.2.vsix
 - `Claude Code Zh-CN Patch: Restore Before Uninstall`
 - `Claude Code Zh-CN Patch: Check Status`
 - `Claude Code Zh-CN Patch: Show Patch Report`
+- `Claude Code Zh-CN Patch: Open Settings`
+- `Claude Code Zh-CN Patch: Reapply Translation Rules`
 
 ## 配置项
 
 - `claudeCodeZhCnPatch.customClaudeCodePath`：手动指定 Claude Code 扩展目录
 - `claudeCodeZhCnPatch.showReportAfterPatch`：操作完成后显示报告
 - `claudeCodeZhCnPatch.dryRunBeforeApply`：应用前显示预览
+- `claudeCodeZhCnPatch.autoApplyOnStartup`：启动后自动补齐翻译，默认开启
+- `claudeCodeZhCnPatch.autoApplyOnUpdate`：Claude Code 安装或更新后自动补齐翻译，默认开启
+- `claudeCodeZhCnPatch.showNotifications`：自动修改成功后显示通知
+- `claudeCodeZhCnPatch.claudeCodeExtensionId`：通过 VS Code API 定位的扩展 ID
+- `claudeCodeZhCnPatch.preTranslationRules`：内置翻译前执行的自定义规则
+- `claudeCodeZhCnPatch.postTranslationRules`：内置翻译后执行的自定义覆盖规则
 
 ## 安全与备份
 
@@ -168,6 +195,15 @@ npm run restore
 ```
 
 ## 更新日志
+
+### 2026-09-03（v0.2.0，自动化与自定义规则）
+
+- 新增启动自动汉化和 Claude Code 更新监听，默认开启并允许在设置中关闭
+- 新增前置/内置/后置三阶段翻译和自定义正则规则
+- 新增 IPC 协议字符串保护、VS Code API 定位、状态栏入口与重新应用命令
+- 新增可信备份完整重建、自动失败提醒、动态状态栏和配置键翻译
+- 新增参考翻译差异工具，支持缺失、冲突和疑似 IPC 条目分类
+- 延续外置备份、SHA-256 校验、增量更新和外部修改保护
 
 ### 2026-06-20（v0.1.2，Marketplace 展示优化）
 

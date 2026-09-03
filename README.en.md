@@ -2,7 +2,7 @@
 
 [简体中文](./README.md) | English
 
-An unofficial, user-triggered Simplified Chinese UI patch helper for the official Claude Code VS Code extension.
+An unofficial, safely recoverable Simplified Chinese UI patch helper for the official Claude Code VS Code extension.
 
 [![CI](https://github.com/shanjiancaofu/claude-code-vscode-zh-cn/actions/workflows/ci.yml/badge.svg)](https://github.com/shanjiancaofu/claude-code-vscode-zh-cn/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/shanjiancaofu/claude-code-vscode-zh-cn?display_name=tag)](https://github.com/shanjiancaofu/claude-code-vscode-zh-cn/releases)
@@ -10,7 +10,7 @@ An unofficial, user-triggered Simplified Chinese UI patch helper for the officia
 [![Marketplace Installs](https://img.shields.io/visual-studio-marketplace/i/shanjiancaofu.claude-code-zh-cn-patch-helper)](https://marketplace.visualstudio.com/items?itemName=shanjiancaofu.claude-code-zh-cn-patch-helper)
 [![License](https://img.shields.io/github/license/shanjiancaofu/claude-code-vscode-zh-cn)](./LICENSE)
 
-This project does **not** contain or redistribute Claude Code, modified VSIX packages, or Anthropic source code. It only patches visible UI strings in a locally installed official extension after explicit user confirmation.
+This project does **not** contain or redistribute Claude Code, modified VSIX packages, or Anthropic source code. It only patches visible UI strings in a locally installed official extension and preserves checksum-verified original backups.
 
 ## Install and get started
 
@@ -26,7 +26,7 @@ Command-line installation:
 code --install-extension shanjiancaofu.claude-code-zh-cn-patch-helper
 ```
 
-> Installing this helper does not modify Claude Code automatically. Files are changed only after the user explicitly runs and confirms `Apply Patch`.
+> By default, the helper checks and applies missing translations after VS Code starts and after Claude Code is installed or updated. Automatic patching can be disabled in Settings, and original files can be restored at any time.
 
 ## Preview
 
@@ -76,6 +76,13 @@ code --install-extension shanjiancaofu.claude-code-zh-cn-patch-helper
 - External timestamped backups with SHA-256 manifests
 - Safe restore with version and checksum validation
 - Status checks and JSON patch reports
+- Automatic patching after VS Code starts or Claude Code updates (enabled by default and configurable)
+- Pre/built-in/post translation stages with custom literal and regular-expression rules
+- IPC protocol protection for `sendRequest` / `postMessage` identifiers
+- Full rule rebuilds from the trusted original backup
+- Dynamic status-bar states and actionable automatic-patch failure notifications
+- Stable configuration-key translations for the Claude Code Settings UI
+- A translation diff tool for missing, conflicting, and possible protocol entries
 - No telemetry, uploads, or access to project source code
 
 ## Other installation methods
@@ -89,6 +96,13 @@ npm install
 npm run status
 npm run dry-run
 npm run apply
+```
+
+Rebuild the patch from the trusted original backup or audit another translation pack:
+
+```bash
+npm run reapply
+npm run compare:translations -- /path/to/reference/translations/built-in.json
 ```
 
 Restore the original files before uninstalling this tool:
@@ -110,7 +124,7 @@ Download the latest `.vsix` from [GitHub Releases](https://github.com/shanjianca
 ```bash
 npm run compile
 npm run package
-code --install-extension claude-code-zh-cn-patch-helper-0.1.2.vsix
+code --install-extension claude-code-zh-cn-patch-helper-0.2.0.vsix
 ```
 
 Then open the Command Palette and run:
@@ -120,6 +134,17 @@ Then open the Command Palette and run:
 - `Claude Code Zh-CN Patch: Restore Before Uninstall`
 - `Claude Code Zh-CN Patch: Check Status`
 - `Claude Code Zh-CN Patch: Show Patch Report`
+- `Claude Code Zh-CN Patch: Open Settings`
+- `Claude Code Zh-CN Patch: Reapply Translation Rules`
+
+## Settings
+
+- `claudeCodeZhCnPatch.autoApplyOnStartup`: apply missing translations after startup (default: on)
+- `claudeCodeZhCnPatch.autoApplyOnUpdate`: reapply after Claude Code is installed or updated (default: on)
+- `claudeCodeZhCnPatch.preTranslationRules`: custom rules that run before bundled translations
+- `claudeCodeZhCnPatch.postTranslationRules`: custom override rules that run after bundled translations
+- `claudeCodeZhCnPatch.showNotifications`: notify after automatic changes
+- `claudeCodeZhCnPatch.claudeCodeExtensionId`: extension ID used for VS Code API discovery
 
 ## Important behavior
 
