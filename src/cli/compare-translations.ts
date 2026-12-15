@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { readJson } from "../utils/fs";
+import { readJson } from "../utils/storage";
 import { defaultTranslationPath, loadTranslationPack } from "../core/translation";
 import { compareTranslationRules, ReferenceTranslationRule, TranslationDiffItem } from "../core/translation-diff";
 

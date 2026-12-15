@@ -4,17 +4,19 @@ import { createBackup, discardBackup, extendBackup, finalizeBackup, findLatestBa
 import { detectLatestExtension } from "./detector";
 import { saveReport } from "./report";
 import { scanTarget } from "./scanner";
-import { PatchReport, RuntimeOptions } from "./types";
+import { PatchFileResult, PatchReport, RuntimeOptions } from "./types";
 import { loadTranslationPack } from "./translation";
-import { writeFileAtomic, writeJson } from "../utils/fs";
+import { sha256, sha256File, writeFileAtomic, writeJson } from "../utils/storage";
 
 export async function applyPatch(options: RuntimeOptions): Promise<PatchReport> {
+  options.onProgress?.("定位 Claude Code 扩展");
   const target = await detectLatestExtension(options.targetPath);
+  options.onProgress?.("加载翻译规则");
   const pack = await loadTranslationPack(options.translationPath);
   const scanned = await scanTarget(target, pack, {
     preRules: options.preTranslationRules,
     postRules: options.postTranslationRules
-  });
+  }, file => options.onProgress?.(`扫描并翻译 ${file}`), options.onProgress);
   const files = scanned.map(({ originalContent: _original, patchedContent: _patched, ...file }) => file);
   const warnings: string[] = [];
   if (target.version !== pack.testedExtensionVersion) {
@@ -34,11 +36,30 @@ export async function applyPatch(options: RuntimeOptions): Promise<PatchReport> 
     errors: []
   };
   if (options.dryRun || !replacements) {
+    options.onProgress?.("保存预览报告");
     await saveReport(report);
     return report;
   }
 
   const changed = scanned.filter(file => file.replacementCount > 0);
+  if (options.createBackup === false) {
+    if (await findLatestBackup(target)) throw new Error("此安装已有备份记录。请开启备份以继续维护该记录。");
+    report.warnings.push("此次应用未创建备份。如需恢复，请重新安装官方扩展。");
+    const written = [];
+    try {
+      for (const file of changed) {
+        options.onProgress?.(`写入 ${file.relativePath}`);
+        await writeFileAtomic(file.absolutePath, file.patchedContent);
+        written.push(file);
+      }
+    } catch (error) {
+      for (const file of written.reverse()) await writeFileAtomic(file.absolutePath, file.originalContent);
+      throw error;
+    }
+    await saveReport(report);
+    return report;
+  }
+  options.onProgress?.("校验并备份原始文件");
   const latestBackup = await findLatestBackup(target);
   const reuseBackup = latestBackup ? await isBackupCompatible(latestBackup, target) : false;
   if (latestBackup && !reuseBackup) {
@@ -53,7 +74,11 @@ export async function applyPatch(options: RuntimeOptions): Promise<PatchReport> 
       addedBackupPaths = await extendBackup(backup, changed);
       warnings.push("已沿用首次应用补丁时的原始备份，可完整恢复英文原文件。");
     }
-    for (const file of changed) await writeFileAtomic(file.absolutePath, file.patchedContent);
+    for (const file of changed) {
+      options.onProgress?.(`写入 ${file.relativePath}`);
+      await writeFileAtomic(file.absolutePath, file.patchedContent);
+    }
+    options.onProgress?.("更新备份校验和");
     await finalizeBackup(backup);
   } catch (error) {
     for (const file of changed) await writeFileAtomic(file.absolutePath, file.originalContent);
@@ -68,6 +93,102 @@ export async function applyPatch(options: RuntimeOptions): Promise<PatchReport> 
     await saveReport(report);
     throw new Error(`应用补丁失败，已回滚原文件：${report.errors[0]}`);
   }
+  options.onProgress?.("保存补丁报告");
+  await saveReport(report);
+  return report;
+}
+
+export async function reapplyPatch(options: RuntimeOptions): Promise<PatchReport> {
+  options.onProgress?.("定位扩展并校验原始备份");
+  const target = await detectLatestExtension(options.targetPath);
+  const backup = await findLatestBackup(target);
+  if (!backup) return applyPatch({ ...options, targetPath: target.path });
+
+  const previousManifest = structuredClone(backup.manifest);
+  const previousContents = new Map<string, Buffer>();
+  for (const entry of previousManifest.files) {
+    const targetFile = path.join(target.path, entry.relativePath);
+    const current = await fs.readFile(targetFile);
+    const currentHash = sha256(current);
+    if (currentHash !== entry.sha256After && currentHash !== entry.sha256Before) {
+      throw new Error(`文件已被其他程序修改，拒绝重新应用：${entry.relativePath}`);
+    }
+    const original = await fs.readFile(path.join(backup.directory, entry.backupPath));
+    if (sha256(original) !== entry.sha256Before) throw new Error(`原始备份校验失败：${entry.relativePath}`);
+    previousContents.set(targetFile, current);
+  }
+
+  try {
+    options.onProgress?.("从备份恢复原始文案");
+    for (const entry of previousManifest.files) {
+      const targetFile = path.join(target.path, entry.relativePath);
+      if (await sha256File(targetFile) === entry.sha256After) {
+        await writeFileAtomic(targetFile, await fs.readFile(path.join(backup.directory, entry.backupPath)));
+      }
+    }
+    for (const entry of backup.manifest.files) {
+      entry.replacementCount = 0;
+      entry.sha256After = entry.sha256Before;
+    }
+    await finalizeBackup(backup);
+    return await applyPatch({ ...options, targetPath: target.path });
+  } catch (error) {
+    for (const [targetFile, content] of previousContents) await writeFileAtomic(targetFile, content);
+    backup.manifest = previousManifest;
+    await finalizeBackup(backup);
+    throw new Error(`重新应用失败，已恢复操作前状态：${error instanceof Error ? error.message : String(error)}`);
+  }
+}
+
+export async function restoreOriginalFiles(options: RuntimeOptions): Promise<PatchReport> {
+  const target = await detectLatestExtension(options.targetPath);
+  const backup = await findLatestBackup(target);
+  if (!backup) throw new Error("找不到与当前扩展路径和版本匹配的备份，无法恢复。");
+
+  const files: PatchFileResult[] = [];
+  const originals = new Map<string, Buffer>();
+  for (const entry of backup.manifest.files) {
+    const targetFile = path.join(target.path, entry.relativePath);
+    const currentContent = await fs.readFile(targetFile);
+    originals.set(targetFile, currentContent);
+    const currentHash = await sha256File(targetFile);
+    if (currentHash !== entry.sha256After && currentHash !== entry.sha256Before) {
+      throw new Error(`文件已被其他程序修改，拒绝覆盖：${entry.relativePath}`);
+    }
+  }
+
+  try {
+    for (const entry of backup.manifest.files) {
+      const targetFile = path.join(target.path, entry.relativePath);
+      const currentHash = await sha256File(targetFile);
+      if (currentHash === entry.sha256After) {
+        const backupContent = await fs.readFile(path.join(backup.directory, entry.backupPath));
+        await writeFileAtomic(targetFile, backupContent);
+        const restoredHash = await sha256File(targetFile);
+        if (restoredHash !== entry.sha256Before) throw new Error(`恢复后校验失败：${entry.relativePath}`);
+      }
+      files.push({
+        relativePath: entry.relativePath,
+        absolutePath: targetFile,
+        replacementCount: entry.replacementCount,
+        sha256Before: currentHash,
+        sha256After: entry.sha256Before
+      });
+    }
+  } catch (error) {
+    for (const [targetFile, content] of originals) await writeFileAtomic(targetFile, content);
+    throw new Error(`恢复失败，已回滚当前文件：${error instanceof Error ? error.message : String(error)}`);
+  }
+  const report: PatchReport = {
+    operation: "restore",
+    targetPath: target.path,
+    targetVersion: target.version,
+    createdAt: new Date().toISOString(),
+    files,
+    backupPath: backup.directory,
+    warnings: [],
+    errors: []
+  };
   await saveReport(report);
   return report;
 }

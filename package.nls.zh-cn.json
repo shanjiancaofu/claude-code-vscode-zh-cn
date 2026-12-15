@@ -1,0 +1,20 @@
+{
+  "extension.category": "Claude Code 汉化",
+  "command.apply": "应用汉化",
+  "command.restore": "恢复原版",
+  "command.restoreBeforeUninstall": "卸载前恢复",
+  "command.status": "查看状态",
+  "command.report": "查看报告",
+  "command.openSettings": "打开设置",
+  "command.reapply": "重新应用规则",
+  "settings.customClaudeCodePath": "手动指定 Claude Code 扩展目录。留空时自动检测。",
+  "settings.showReportAfterPatch": "应用补丁或恢复原版后显示报告。",
+  "settings.createBackup": "手动应用补丁前备份原始文件，以便之后恢复。",
+  "settings.dryRunBeforeApply": "应用前显示替换数量，并要求确认。",
+  "settings.autoApplyOnStartup": "VS Code 启动后自动补齐汉化。",
+  "settings.autoApplyOnUpdate": "Claude Code 安装或更新后自动补齐汉化。",
+  "settings.showNotifications": "自动汉化修改文件后显示通知。",
+  "settings.claudeCodeExtensionId": "用于自动定位的 Claude Code 扩展标识。",
+  "settings.preTranslationRules": "在内置翻译前应用的自定义规则。",
+  "settings.postTranslationRules": "在内置翻译后应用，用于覆盖内置译文。"
+}

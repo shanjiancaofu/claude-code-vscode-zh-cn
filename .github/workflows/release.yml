@@ -2,7 +2,7 @@ name: Release
 
 on:
   push:
-    tags: ["v*"]
+    tags: ["v[0-9]*.[0-9]*.[0-9]*", "[0-9]*.[0-9]*.[0-9]*"]
 
 permissions:
   contents: write
@@ -16,6 +16,29 @@ jobs:
         with:
           node-version: 20
           cache: npm
+      - name: Extract release notes
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Expected a release tag like v0.3.0 or 0.3.0"
+            exit 1
+          fi
+          if [[ "$version" != "$(node -p 'require("./package.json").version')" ]]; then
+            echo "::error::Release tag does not match package.json"
+            exit 1
+          fi
+          awk -v version="$version" '
+            /^## / {
+              if (found) exit
+              found = ($2 == version || $2 == "[" version "]")
+              next
+            }
+            found { print }
+          ' CHANGELOG.md > release-notes.md
+          if ! grep -q '[^[:space:]]' release-notes.md; then
+            echo "::error::Missing changelog entry for $version"
+            exit 1
+          fi
       - run: npm ci
       - run: npm run check
       - run: npm run package
@@ -24,4 +47,4 @@ jobs:
       - name: Create GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" *.vsix SHA256SUMS --generate-notes --title "$GITHUB_REF_NAME"
+        run: gh release create "$GITHUB_REF_NAME" *.vsix SHA256SUMS --verify-tag --notes-file release-notes.md --title "$GITHUB_REF_NAME"

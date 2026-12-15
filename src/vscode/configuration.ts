@@ -21,6 +21,7 @@ export function runtimeOptions(): RuntimeOptions {
   return {
     mode: "vscode",
     targetPath: configuredTargetPath(),
+    createBackup: configuration().get<boolean>("createBackup", true),
     preTranslationRules: configuredRules("preTranslationRules"),
     postTranslationRules: configuredRules("postTranslationRules")
   };

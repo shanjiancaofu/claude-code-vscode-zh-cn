@@ -39,6 +39,12 @@ export function compareTranslationRules(
   referenceRules: ReferenceTranslationRule[]
 ): TranslationDiffReport {
   const currentBySource = new Map<string, { translation: string; section: string }>();
+  for (const rule of current.uiRules ?? []) {
+    const source = unwrapJsonString(rule.original);
+    if (!currentBySource.has(source)) {
+      currentBySource.set(source, { translation: unwrapJsonString(rule.chinese), section: "uiRules" });
+    }
+  }
   for (const section of ["ui", "host", "rawFragments", "package"] as const) {
     for (const [source, translation] of Object.entries(current[section])) {
       if (!currentBySource.has(source)) currentBySource.set(source, { translation, section });

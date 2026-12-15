@@ -1,8 +1,8 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import { PATCH_FILES } from "./constants";
-import { sha256 } from "./checksum";
-import { replaceFile } from "./replacement";
+import { sha256 } from "../utils/storage";
+import { replaceFile, replaceFileInBatches } from "./replacement";
 import {
   PatchFileResult,
   PatchStatus,
@@ -20,13 +20,19 @@ export interface ScannedFile extends PatchFileResult {
 export async function scanTarget(
   target: TargetExtensionInfo,
   pack: TranslationPack,
-  options: TranslationPipelineOptions = {}
+  options: TranslationPipelineOptions = {},
+  onFile?: (relativePath: string) => void,
+  onProgress?: (message: string) => void
 ): Promise<ScannedFile[]> {
   const results: ScannedFile[] = [];
   for (const relativePath of PATCH_FILES) {
+    onFile?.(relativePath);
     const absolutePath = path.join(target.path, relativePath);
     const originalContent = await fs.readFile(absolutePath);
-    const replacement = replaceFile(relativePath, originalContent.toString("utf8"), pack, options);
+    const source = originalContent.toString("utf8");
+    const replacement = onProgress
+      ? await replaceFileInBatches(relativePath, source, pack, options, onProgress)
+      : replaceFile(relativePath, source, pack, options);
     const patchedContent = Buffer.from(replacement.content, "utf8");
     results.push({
       relativePath,

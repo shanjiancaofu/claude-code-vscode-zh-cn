@@ -3,7 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { TARGET_DIRECTORY_PREFIX } from "./constants";
 import { TargetExtensionInfo } from "./types";
-import { pathExists, readJson } from "../utils/fs";
+import { pathExists, readJson } from "../utils/storage";
 
 interface ExtensionManifest {
   name?: string;
@@ -94,8 +94,14 @@ export async function detectExtensions(customPath?: string): Promise<TargetExten
   return found.sort((a, b) => compareVersions(b.version, a.version));
 }
 
-export async function detectLatestExtension(customPath?: string): Promise<TargetExtensionInfo> {
+export async function detectLatestExtension(customPath?: string, version?: string): Promise<TargetExtensionInfo> {
   const found = await detectExtensions(customPath);
+  if (version) {
+    if (!/^(?:\d+\.){2}\d+$|^\d+$/.test(version)) throw new Error("版本格式应为 2.1.346 或 346。");
+    const match = found.find(target => target.version === version || target.version.split(".")[2] === version);
+    if (!match) throw new Error(`未找到 Claude Code ${version} 的安装目录。`);
+    return match;
+  }
   if (!found.length) {
     throw new Error("未检测到 Claude Code VS Code 扩展。请先安装官方扩展，或使用 --target 指定目录。");
   }

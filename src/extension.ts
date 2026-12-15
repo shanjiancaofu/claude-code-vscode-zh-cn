@@ -1,6 +1,6 @@
 import * as vscode from "vscode";
 import { registerCommands } from "./vscode/commands";
-import { disposeOutput } from "./vscode/output";
+import { disposeOutput } from "./vscode/ui";
 import { registerAutomation } from "./vscode/automation";
 import { registerStatusBar } from "./vscode/status-bar";
 

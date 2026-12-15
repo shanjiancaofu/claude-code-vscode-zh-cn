@@ -4,7 +4,7 @@ import path from "node:path";
 import test from "node:test";
 import { createFakeExtension, cleanupFakeExtension } from "./helpers";
 import { applyPatch } from "../src/core/patcher";
-import { restoreOriginalFiles } from "../src/core/restore";
+import { restoreOriginalFiles } from "../src/core/patcher";
 
 test("restore returns every patched file to its original bytes", async () => {
   const fixture = await createFakeExtension();

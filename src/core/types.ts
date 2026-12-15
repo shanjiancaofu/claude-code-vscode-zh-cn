@@ -4,11 +4,13 @@ export type PatchOperation = "apply" | "restore" | "status";
 export interface RuntimeOptions {
   mode: RuntimeMode;
   dryRun?: boolean;
+  createBackup?: boolean;
   targetPath?: string;
   preTranslationRules?: TranslationRule[];
   postTranslationRules?: TranslationRule[];
   /** Internal/test override. Normal users always use the bundled translation pack. */
   translationPath?: string;
+  onProgress?: (message: string) => void;
 }
 
 export interface TranslationRule {
@@ -33,6 +35,18 @@ export interface TargetExtensionInfo {
 
 export type TranslationMap = Record<string, string>;
 
+export interface RuleExpiry {
+  expireAt: string;
+  removeAt: string;
+}
+
+export interface SettingTextRule {
+  key: string;
+  field: "description" | "markdownDescription" | "enumDescriptions";
+  original: string;
+  chinese: string;
+}
+
 export interface TranslationPack {
   meta: {
     name: string;
@@ -43,6 +57,16 @@ export interface TranslationPack {
   locale: string;
   testedExtensionVersion: string;
   ui: TranslationMap;
+  uiRules?: TranslationRule[];
+  absentUi?: Record<string, RuleExpiry>;
+  absentSettings?: Record<string, RuleExpiry>;
+  pending?: {
+    webview?: TranslationMap;
+    templates?: Array<TranslationRule & { sample: string }>;
+    settings?: TranslationMap;
+    settingEntries?: SettingTextRule[];
+  };
+  skippedUi?: Array<{ original: string; reason: string; regex?: boolean; flags?: string }>;
   host: TranslationMap;
   rawFragments: TranslationMap;
   package: TranslationMap;
@@ -50,9 +74,12 @@ export interface TranslationPack {
 }
 
 export interface SettingsTranslationMap {
+  entries?: SettingTextRule[];
   descriptions?: TranslationMap;
   markdownDescriptions?: TranslationMap;
   enumDescriptions?: Record<string, string[]>;
+  enumTexts?: Record<string, TranslationMap>;
+  texts?: TranslationMap;
 }
 
 export interface PatchFileResult {

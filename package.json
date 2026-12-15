@@ -2,7 +2,7 @@
   "name": "claude-code-zh-cn-patch-helper",
   "displayName": "Claude Code zh-CN（中文汉化包）",
   "description": "Unofficial zh-CN UI patch helper for the Claude Code VS Code extension.",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "publisher": "shanjiancaofu",
   "icon": "media/icon.png",
   "galleryBanner": {
@@ -22,13 +22,26 @@
     "vscode": "^1.98.0",
     "node": ">=18"
   },
-  "categories": ["Other"],
-  "keywords": ["claude", "chinese", "zh-cn", "translation", "localization"],
+  "categories": [
+    "Language Packs",
+    "AI",
+    "Other"
+  ],
+  "keywords": [
+    "claude",
+    "chinese",
+    "zh-cn",
+    "translation",
+    "localization"
+  ],
   "main": "./dist/src/extension.js",
   "bin": {
     "claude-code-zh-cn-patch": "./dist/src/cli/index.js"
   },
-  "extensionKind": ["workspace", "ui"],
+  "extensionKind": [
+    "workspace",
+    "ui"
+  ],
   "activationEvents": [
     "onStartupFinished",
     "onCommand:claudeCodeZhCnPatch.apply",
@@ -41,82 +54,154 @@
   ],
   "contributes": {
     "commands": [
-      { "command": "claudeCodeZhCnPatch.apply", "title": "Claude Code Zh-CN Patch: Apply Patch" },
-      { "command": "claudeCodeZhCnPatch.restore", "title": "Claude Code Zh-CN Patch: Restore Original Files" },
-      { "command": "claudeCodeZhCnPatch.restoreBeforeUninstall", "title": "Claude Code Zh-CN Patch: Restore Before Uninstall" },
-      { "command": "claudeCodeZhCnPatch.status", "title": "Claude Code Zh-CN Patch: Check Status" },
-      { "command": "claudeCodeZhCnPatch.report", "title": "Claude Code Zh-CN Patch: Show Patch Report" },
-      { "command": "claudeCodeZhCnPatch.openSettings", "title": "Claude Code Zh-CN Patch: Open Settings" },
-      { "command": "claudeCodeZhCnPatch.reapply", "title": "Claude Code Zh-CN Patch: Reapply Translation Rules" }
+      {
+        "command": "claudeCodeZhCnPatch.apply",
+        "title": "%command.apply%",
+        "category": "%extension.category%"
+      },
+      {
+        "command": "claudeCodeZhCnPatch.restore",
+        "title": "%command.restore%",
+        "category": "%extension.category%"
+      },
+      {
+        "command": "claudeCodeZhCnPatch.restoreBeforeUninstall",
+        "title": "%command.restoreBeforeUninstall%",
+        "category": "%extension.category%"
+      },
+      {
+        "command": "claudeCodeZhCnPatch.status",
+        "title": "%command.status%",
+        "category": "%extension.category%"
+      },
+      {
+        "command": "claudeCodeZhCnPatch.report",
+        "title": "%command.report%",
+        "category": "%extension.category%"
+      },
+      {
+        "command": "claudeCodeZhCnPatch.openSettings",
+        "title": "%command.openSettings%",
+        "category": "%extension.category%"
+      },
+      {
+        "command": "claudeCodeZhCnPatch.reapply",
+        "title": "%command.reapply%",
+        "category": "%extension.category%"
+      }
     ],
     "configuration": {
-      "title": "Claude Code Zh-CN Patch",
+      "title": "%extension.category%",
       "properties": {
         "claudeCodeZhCnPatch.customClaudeCodePath": {
           "type": "string",
           "default": "",
-          "description": "Custom path to the Claude Code extension directory. Leave empty to auto-detect."
+          "description": "%settings.customClaudeCodePath%"
         },
         "claudeCodeZhCnPatch.showReportAfterPatch": {
           "type": "boolean",
           "default": true,
-          "description": "Show the patch report after applying or restoring."
+          "description": "%settings.showReportAfterPatch%"
+        },
+        "claudeCodeZhCnPatch.createBackup": {
+          "type": "boolean",
+          "scope": "machine",
+          "default": true,
+          "description": "%settings.createBackup%"
         },
         "claudeCodeZhCnPatch.dryRunBeforeApply": {
           "type": "boolean",
           "default": true,
-          "description": "Preview changes and ask for confirmation before applying."
+          "description": "%settings.dryRunBeforeApply%"
         },
         "claudeCodeZhCnPatch.autoApplyOnStartup": {
           "type": "boolean",
           "default": true,
-          "description": "Automatically apply missing translations after VS Code starts."
+          "description": "%settings.autoApplyOnStartup%"
         },
         "claudeCodeZhCnPatch.autoApplyOnUpdate": {
           "type": "boolean",
           "default": true,
-          "description": "Automatically reapply translations after the Claude Code extension is installed or updated."
+          "description": "%settings.autoApplyOnUpdate%"
         },
         "claudeCodeZhCnPatch.showNotifications": {
           "type": "boolean",
           "default": true,
-          "description": "Show a notification when an automatic patch changes files."
+          "description": "%settings.showNotifications%"
         },
         "claudeCodeZhCnPatch.claudeCodeExtensionId": {
           "type": "string",
           "default": "Anthropic.claude-code",
-          "description": "Claude Code extension identifier used for VS Code API detection."
+          "description": "%settings.claudeCodeExtensionId%"
         },
         "claudeCodeZhCnPatch.preTranslationRules": {
           "type": "array",
           "default": [],
-          "description": "Custom rules applied before the bundled translations.",
+          "description": "%settings.preTranslationRules%",
           "items": {
             "type": "object",
             "properties": {
-              "original": { "type": "string", "description": "Original text or regular expression." },
-              "chinese": { "type": "string", "description": "Replacement text." },
-              "regex": { "type": "boolean", "default": false },
-              "flags": { "type": "string", "default": "g", "description": "JavaScript regular expression flags." },
-              "replaceAll": { "type": "boolean", "default": true }
+              "original": {
+                "type": "string",
+                "description": "Original text or regular expression."
+              },
+              "chinese": {
+                "type": "string",
+                "description": "Replacement text."
+              },
+              "regex": {
+                "type": "boolean",
+                "default": false
+              },
+              "flags": {
+                "type": "string",
+                "default": "g",
+                "description": "JavaScript regular expression flags."
+              },
+              "replaceAll": {
+                "type": "boolean",
+                "default": true
+              }
             },
-            "required": ["original", "chinese"]
+            "required": [
+              "original",
+              "chinese"
+            ]
           }
         },
         "claudeCodeZhCnPatch.postTranslationRules": {
           "type": "array",
           "default": [],
-          "description": "Custom rules applied after the bundled translations, allowing overrides.",
+          "description": "%settings.postTranslationRules%",
           "items": {
             "type": "object",
             "properties": {
-              "original": { "type": "string", "description": "Original text or regular expression." },
-              "chinese": { "type": "string", "description": "Replacement text." },
-              "regex": { "type": "boolean", "default": false },
-              "flags": { "type": "string", "default": "g", "description": "JavaScript regular expression flags." },
-              "replaceAll": { "type": "boolean", "default": true }
+              "original": {
+                "type": "string",
+                "description": "Original text or regular expression."
+              },
+              "chinese": {
+                "type": "string",
+                "description": "Replacement text."
+              },
+              "regex": {
+                "type": "boolean",
+                "default": false
+              },
+              "flags": {
+                "type": "string",
+                "default": "g",
+                "description": "JavaScript regular expression flags."
+              },
+              "replaceAll": {
+                "type": "boolean",
+                "default": true
+              }
             },
-            "required": ["original", "chinese"]
+            "required": [
+              "original",
+              "chinese"
+            ]
           }
         }
       }
@@ -133,14 +218,20 @@
     "report": "tsx src/cli/index.ts report",
     "dry-run": "tsx src/cli/index.ts apply --dry-run",
     "compare:translations": "tsx src/cli/compare-translations.ts",
+    "check:residual": "tsx src/cli/check-residual.ts",
+    "sync:translations": "tsx src/cli/sync-translations.ts",
+    "lint": "eslint src test",
+    "check:catalog": "tsx -e \"require('./src/core/translation').loadTranslationPack().catch(error => { console.error(error.message); process.exitCode = 1; })\"",
     "test": "npm run compile && node --test dist/test/*.test.js",
-    "check": "npm run compile && npm test",
+    "check": "npm run lint && npm run check:catalog && npm test",
     "package": "npm run compile && vsce package --no-dependencies"
   },
   "devDependencies": {
     "@types/node": "^20.0.0",
     "@types/vscode": "^1.98.0",
+    "@typescript-eslint/parser": "^8.76.0",
     "@vscode/vsce": "^3.0.0",
+    "eslint": "^9.39.5",
     "tsx": "^4.0.0",
     "typescript": "^5.0.0"
   }

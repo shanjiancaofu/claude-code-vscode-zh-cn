@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createFakeExtension, cleanupFakeExtension } from "./helpers";
 import { applyPatch } from "../src/core/patcher";
-import { getStatus } from "../src/core/status";
+import { getStatus } from "../src/core/report";
 
 test("status identifies a patched installation and its backup", async () => {
   const fixture = await createFakeExtension();

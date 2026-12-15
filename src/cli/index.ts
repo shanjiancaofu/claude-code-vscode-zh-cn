@@ -1,12 +1,9 @@
 #!/usr/bin/env node
 
-import { applyPatch } from "../core/patcher";
-import { restoreOriginalFiles } from "../core/restore";
-import { showLatestReport } from "../core/report";
-import { getStatus, saveStatusReport } from "../core/status";
+import { applyPatch, reapplyPatch, restoreOriginalFiles } from "../core/patcher";
+import { getStatus, saveStatusReport, showLatestReport } from "../core/report";
 import { detectExtensions } from "../core/detector";
 import { PatchReport, PatchStatus } from "../core/types";
-import { reapplyPatch } from "../core/reapply";
 
 function optionValue(args: string[], ...names: string[]): string | undefined {
   for (const name of names) {

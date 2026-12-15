@@ -1,5 +1,5 @@
 import * as vscode from "vscode";
-import { getStatus } from "../core/status";
+import { getStatus } from "../core/report";
 import { runtimeOptions } from "./configuration";
 
 let item: vscode.StatusBarItem | undefined;
@@ -56,9 +56,21 @@ export async function refreshPatchStatus(): Promise<void> {
 
 export function registerStatusBar(context: vscode.ExtensionContext): void {
   item = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Right, 100);
-  item.command = "claudeCodeZhCnPatch.status";
+  item.command = "claudeCodeZhCnPatch.menu";
   item.show();
   context.subscriptions.push(item, { dispose: () => { item = undefined; } });
+  context.subscriptions.push(vscode.commands.registerCommand("claudeCodeZhCnPatch.menu", async () => {
+    const choice = await vscode.window.showQuickPick([
+      { label: "$(play) 应用汉化", command: "claudeCodeZhCnPatch.apply" },
+      { label: "$(sync) 重新应用规则", command: "claudeCodeZhCnPatch.reapply" },
+      { label: "$(info) 查看状态", command: "claudeCodeZhCnPatch.status" },
+      { label: "$(output) 查看报告", command: "claudeCodeZhCnPatch.report" },
+      { label: "$(discard) 恢复原版", command: "claudeCodeZhCnPatch.restore" },
+      { label: "$(gear) 打开设置", command: "claudeCodeZhCnPatch.openSettings" },
+      { label: "$(window) 重载窗口", command: "workbench.action.reloadWindow" }
+    ], { placeHolder: "Claude Code 汉化操作" });
+    if (choice) await vscode.commands.executeCommand(choice.command);
+  }));
   context.subscriptions.push(vscode.workspace.onDidChangeConfiguration(event => {
     if (event.affectsConfiguration("claudeCodeZhCnPatch.preTranslationRules") ||
         event.affectsConfiguration("claudeCodeZhCnPatch.postTranslationRules")) {

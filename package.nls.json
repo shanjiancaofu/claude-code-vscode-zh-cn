@@ -1,0 +1,20 @@
+{
+  "extension.category": "Claude Code Zh-CN Patch",
+  "command.apply": "Apply Patch",
+  "command.restore": "Restore Original Files",
+  "command.restoreBeforeUninstall": "Restore Before Uninstall",
+  "command.status": "Check Status",
+  "command.report": "Show Patch Report",
+  "command.openSettings": "Open Settings",
+  "command.reapply": "Reapply Translation Rules",
+  "settings.customClaudeCodePath": "Custom path to the Claude Code extension directory. Leave empty to auto-detect.",
+  "settings.showReportAfterPatch": "Show the patch report after applying or restoring.",
+  "settings.createBackup": "Back up the original extension before manual patching so it can be restored later.",
+  "settings.dryRunBeforeApply": "Preview changes and ask for confirmation before applying.",
+  "settings.autoApplyOnStartup": "Automatically apply missing translations after VS Code starts.",
+  "settings.autoApplyOnUpdate": "Automatically reapply translations after the Claude Code extension is installed or updated.",
+  "settings.showNotifications": "Show a notification when an automatic patch changes files.",
+  "settings.claudeCodeExtensionId": "Claude Code extension identifier used for VS Code API detection.",
+  "settings.preTranslationRules": "Custom rules applied before the bundled translations.",
+  "settings.postTranslationRules": "Custom rules applied after the bundled translations, allowing overrides."
+}

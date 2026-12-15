@@ -9,6 +9,10 @@ bin/**
 dist/test/**
 docs/*.private.md
 docs/*-orin.md
+release-notes.md
+eslint.config.mjs
+.prettierrc.json
+.prettierignore
 media/source/**
 tsconfig.json
 *.vsix

@@ -1,5 +1,36 @@
 # 更新日志 / Changelog
 
+## 0.3.0 - 2026-12-15
+
+### 中文
+
+- 将翻译表同步至 Claude Code VS Code 2.1.346，来源为 [zstings/claude-code-zh-cn 2.1.2](https://github.com/zstings/claude-code-zh-cn/tree/f4c88abbd36a9ea3ea4661915f1e58b3be5036b6)。
+- 合入 3,031 条 Webview 规则，覆盖会话列表时间、输出样式、记忆界面及新版提示。排除来源标记为跳过的规则。
+- 新增命令面板、新手引导等 package.json 显示文本映射，并更新设置描述、Markdown 说明和枚举值。
+- 按英文原文逐项翻译新版枚举说明，适应选项顺序变化。
+- 新增 Webview 漏翻检查，保留参考翻译表的 165 条跳过记录及原因。
+- 新增 Webview 与设置文案候选的扫描和合并命令、状态栏快捷菜单及应用进度。
+- GitHub Release 从对应版本的更新日志读取发布说明。
+- 漏翻报告支持与上一版对比，加载词库时校验重复规则和无效正则。
+- 漏翻扫描优先显示与渲染位置相关的文案，排除展示字典键，支持按版本选择并扫描原始备份。
+- 固定翻译规则支持到期检查和显式清理。加入词库检查与 ESLint。
+- 对可确定匹配边界的正则按窗口处理，VS Code 分批处理内置正则并更新进度。手动应用可选择关闭备份。
+- 翻译扫描支持按作用域追踪常量、生成动态模板候选、单文件输入和一键更新漏翻基线。设置候选按配置键和字段区分。
+- 汉化包的命令与设置说明支持中英文，发布流程兼容带 `v` 和纯数字标签。
+- 新增独立候选导出。按配置键维护的设置词条支持过期检查和显式清理。
+- 为大规模字符串映射增加批量匹配，并保护 IPC 命令值不被正则翻译改写。
+
+### English
+
+- Synced the translation pack for Claude Code VS Code 2.1.346 using [zstings/claude-code-zh-cn 2.1.2](https://github.com/zstings/claude-code-zh-cn/tree/f4c88abbd36a9ea3ea4661915f1e58b3be5036b6).
+- Imported 3,031 Webview rules for surfaces including session timestamps, output styles, memory, and new prompts. Entries marked to skip were excluded.
+- Added structured package.json display text mappings for commands and onboarding, and refreshed setting descriptions and enum values.
+- New enum descriptions match the original English text so changes in option order do not affect the translation.
+- Added a Webview residual text scan and retained 165 upstream skip decisions with their reasons.
+- Added candidate discovery and merging for Webview and settings text, a status bar menu, and patch progress.
+- GitHub Release notes now come from the matching changelog section.
+- Added batched matching for large translation maps and IPC command-value protection for regex rules.
+
 ## 0.2.1
 
 ### 中文

@@ -2,8 +2,7 @@ import assert from "node:assert/strict";
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import test from "node:test";
-import { applyPatch } from "../src/core/patcher";
-import { restoreOriginalFiles } from "../src/core/restore";
+import { applyPatch, restoreOriginalFiles } from "../src/core/patcher";
 import { cleanupFakeExtension, createFakeExtension } from "./helpers";
 
 async function writePack(file: string, ui: Record<string, string>): Promise<void> {

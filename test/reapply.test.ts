@@ -3,7 +3,7 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 import test from "node:test";
 import { applyPatch } from "../src/core/patcher";
-import { reapplyPatch } from "../src/core/reapply";
+import { reapplyPatch } from "../src/core/patcher";
 import { cleanupFakeExtension, createFakeExtension } from "./helpers";
 import { detectLatestExtension } from "../src/core/detector";
 import { findLatestBackup } from "../src/core/backup";

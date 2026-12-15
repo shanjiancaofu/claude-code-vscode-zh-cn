@@ -1,11 +1,9 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
-import { TOOL_VERSION, TARGET_EXTENSION_ID } from "./constants";
-import { sha256File } from "./checksum";
+import { TOOL_VERSION, TARGET_EXTENSION_ID, PATCH_FILES } from "./constants";
+import { sha256, sha256File, backupRoot, safeBackupName, timestampId, ensureDirectory, pathExists, readJson, writeJson } from "../utils/storage";
 import { BackupFileEntry, BackupManifest, TargetExtensionInfo } from "./types";
 import type { ScannedFile } from "./scanner";
-import { backupRoot, safeBackupName, timestampId } from "../utils/path";
-import { ensureDirectory, pathExists, readJson, writeJson } from "../utils/fs";
 
 export interface BackupHandle {
   directory: string;
@@ -91,6 +89,21 @@ export async function isBackupCompatible(backup: BackupHandle, target: TargetExt
     }
   }));
   return checks.every(Boolean);
+}
+
+export async function readTranslationSource(target: TargetExtensionInfo, file: typeof PATCH_FILES[number]): Promise<string> {
+  const backup = await findLatestBackup(target);
+  const entry = backup?.manifest.files.find(candidate => candidate.relativePath === file);
+  if (backup && entry) {
+    const expected = path.join("files", safeBackupName(file));
+    if (entry.backupPath !== expected) throw new Error(`备份路径不匹配：${file}`);
+    const content = await fs.readFile(path.join(backup.directory, expected));
+    if (sha256(content) !== entry.sha256Before) throw new Error(`原始备份校验失败：${file}`);
+    return content.toString("utf8");
+  }
+  const live = path.join(target.path, file);
+  const sibling = live + ".bak";
+  return fs.readFile(await pathExists(sibling) ? sibling : live, "utf8");
 }
 
 export async function extendBackup(backup: BackupHandle, files: ScannedFile[]): Promise<string[]> {

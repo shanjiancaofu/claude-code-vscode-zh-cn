@@ -1,7 +1,7 @@
 import * as vscode from "vscode";
 import { applyPatch } from "../core/patcher";
 import { runtimeOptions, configuration } from "./configuration";
-import { outputChannel, writeReport } from "./output";
+import { outputChannel, writeReport } from "./ui";
 import { refreshPatchStatus, setPatchStatusError, setPatchStatusWorking } from "./status-bar";
 
 let pending: NodeJS.Timeout | undefined;
@@ -21,7 +21,12 @@ async function runAutomaticPatch(reason: "startup" | "update"): Promise<void> {
   activeRun = (async () => {
     setPatchStatusWorking(reason === "startup" ? "正在执行启动汉化检查" : "正在处理 Claude Code 更新");
     try {
-      const report = await applyPatch(runtimeOptions());
+      const options = runtimeOptions();
+      if (options.createBackup === false) {
+        await refreshPatchStatus();
+        return;
+      }
+      const report = await applyPatch({ ...options, onProgress: setPatchStatusWorking });
       writeReport(report);
       lastReportedError = undefined;
       if (report.availableReplacements) {
