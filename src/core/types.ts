@@ -12,6 +12,8 @@ export interface RuntimeOptions {
   postTranslationRules?: TranslationRule[];
   /** Validated local catalog selected by the extension or CLI. */
   translationPath?: string;
+  /** In-memory snapshot of a verified cache. Omit to use the bundled file. */
+  catalog?: TranslationPack;
   onProgress?: (message: string) => void;
 }
 

@@ -16,7 +16,7 @@ async function scan() {
   const uri = vscode.Uri.file(path.join(target.path, "webview/index.js"));
   const document = await vscode.workspace.openTextDocument(uri);
   if (last?.document === document && last.version === document.version) return last;
-  const pack = await loadTranslationPack(options.translationPath);
+  const pack = options.catalog ?? await loadTranslationPack(options.translationPath);
   const source = document.getText();
   const excluded = extractIpcValues(source);
   const patterns: RegExp[] = [];

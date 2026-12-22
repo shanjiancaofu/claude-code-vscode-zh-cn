@@ -1,4 +1,5 @@
 {
+  "settings.offlineOnly": "Use only the bundled Simplified Chinese catalog. Ignore cached translations and disable manual and automatic online checks.",
   "command.scan": "Scan for Untranslated UI",
   "command.residuals": "List and Locate Untranslated UI",
   "command.changelog": "View Changelog",

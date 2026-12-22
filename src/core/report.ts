@@ -23,7 +23,7 @@ export async function showLatestReport(): Promise<PatchReport | undefined> {
 
 export async function getStatus(options: RuntimeOptions): Promise<PatchStatus> {
   const target = await detectLatestExtension(options.targetPath);
-  return checkPatchStatus(target, await loadTranslationPack(options.translationPath), {
+  return checkPatchStatus(target, options.catalog ?? await loadTranslationPack(options.translationPath), {
     preRules: options.preTranslationRules,
     postRules: options.postTranslationRules
   });

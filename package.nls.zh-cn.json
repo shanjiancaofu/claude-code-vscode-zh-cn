@@ -1,4 +1,5 @@
 {
+  "settings.offlineOnly": "仅使用安装包内的简体中文词库，忽略在线缓存，停用自动和手动联网检查。此选项优先于自动更新。",
   "command.scan": "扫描漏翻",
   "command.residuals": "查看漏翻列表并跳转",
   "command.changelog": "查看更新日志",

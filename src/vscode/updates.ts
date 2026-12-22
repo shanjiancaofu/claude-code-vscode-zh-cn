@@ -8,7 +8,7 @@ import { TOOL_VERSION } from "../core/constants";
 import { detectLatestExtension } from "../core/detector";
 import { findLatestBackup, finalizeBackup, readTranslationSource } from "../core/backup";
 import { sha256, sha256File, writeFileAtomic, writeJson } from "../utils/storage";
-import { configuration, runtimeOptions, setCatalog } from "./configuration";
+import { configuration, offlineOnly, runtimeOptions, setCatalog } from "./configuration";
 import { isRestored, runManualPatch } from "./automation";
 import { outputChannel, reloadPages } from "./ui";
 import { refreshPatchStatus } from "./status-bar";
@@ -24,6 +24,7 @@ function newer(a: string, b: string): boolean {
 }
 
 async function download(url: string): Promise<unknown> {
+  if (offlineOnly()) throw new Error("仅使用内置词库，联网检查已停用。");
   const response = await fetch(url, { signal: AbortSignal.timeout(15000), redirect: "error" });
   if (!response.ok || !response.body) throw new Error(`下载失败 HTTP ${response.status}`);
   const reader = response.body.getReader();
@@ -55,6 +56,10 @@ export async function showChangelog(context: vscode.ExtensionContext): Promise<v
 
 async function switchCatalog(context: vscode.ExtensionContext, next?: Cache): Promise<boolean> {
   const file = next && cachePath(context, next.hash);
+  const pack = await loadTranslationPack(file);
+  if (next && (offlineOnly() || sha256(JSON.stringify(pack)) !== next.hash)) {
+    throw new Error("在线词库已停用或校验失败。");
+  }
   const options = runtimeOptions();
   const target = !isRestored(context) && options.createBackup
     ? await detectLatestExtension(options.targetPath).catch(() => undefined) : undefined;
@@ -66,12 +71,12 @@ async function switchCatalog(context: vscode.ExtensionContext, next?: Cache): Pr
     const previous = await fs.readFile(live);
     if (sha256(previous) !== entry.sha256After) throw new Error("页面文件与备份记录不匹配，已停止更新。");
     const source = await readTranslationSource(target, "webview/index.js");
-    const pack = await loadTranslationPack(file);
     const pipeline = { preRules: options.preTranslationRules, postRules: options.postTranslationRules };
     const result = await replaceFileInBatches(entry.relativePath, source, pack, pipeline, () => {});
     const hash = sha256(result.content);
     changed = hash !== entry.sha256After;
     const oldManifest = structuredClone(backup.manifest);
+    if (next && offlineOnly()) throw new Error("已切换到离线模式。");
     if (await sha256File(live) !== entry.sha256After) throw new Error("扫描期间页面发生变化，请重试。");
     if (changed) await writeFileAtomic(live, result.content);
     try {
@@ -86,7 +91,7 @@ async function switchCatalog(context: vscode.ExtensionContext, next?: Cache): Pr
       throw error;
     }
   } else await context.globalState.update(key, next);
-  setCatalog(file);
+  setCatalog(next ? pack : undefined);
   await refreshPatchStatus();
   if (changed && configuration().get("autoReloadWebviews", true)) await reloadPages();
   return changed;
@@ -134,6 +139,10 @@ async function updateCatalog(context: vscode.ExtensionContext, quiet: boolean): 
 }
 
 export async function checkUpdates(context: vscode.ExtensionContext, quiet: boolean): Promise<void> {
+  if (offlineOnly()) {
+    if (!quiet) await vscode.window.showInformationMessage("正在使用内置词库。需要联网检查时，请先关闭「仅使用内置词库」。");
+    return;
+  }
   if (busy) return;
   busy = true;
   try {
@@ -175,17 +184,23 @@ export async function resetCatalog(context: vscode.ExtensionContext): Promise<vo
 export async function initializeUpdates(context: vscode.ExtensionContext): Promise<void> {
   setCatalog();
   const cached = context.globalState.get<Cache>(key);
-  if (cached) {
+  if (cached && offlineOnly()) {
+    try {
+      await switchCatalog(context);
+    } catch (error) {
+      outputChannel().appendLine(`离线模式已启用，重建页面失败：${String(error)}`);
+    }
+  } else if (cached) {
     try {
       const file = cachePath(context, cached.hash);
       const pack = await loadTranslationPack(file);
       if (cached.engine !== TOOL_VERSION || cached.version !== pack.meta.version || sha256(JSON.stringify(pack)) !== cached.hash) {
         throw new Error("缓存不兼容或已损坏");
       }
-      setCatalog(file);
+      setCatalog(pack);
     } catch (error) {
       outputChannel().appendLine(`已切回内置词库：${String(error)}`);
-      await context.globalState.update(key, undefined);
+      await switchCatalog(context).catch(error => outputChannel().appendLine(String(error)));
     }
   }
   const previous = context.globalState.get<string>("zhCN.version");
@@ -195,11 +210,20 @@ export async function initializeUpdates(context: vscode.ExtensionContext): Promi
       .then(choice => choice ? showChangelog(context) : undefined);
   }
   const check = () => {
-    if (configuration().get("autoUpdateTranslations", false) &&
+    if (!offlineOnly() && configuration().get("autoUpdateTranslations", false) &&
         Date.now() - context.globalState.get<number>("zhCN.lastCheck", 0) >= interval) {
       void checkUpdates(context, true).catch(error => outputChannel().appendLine(String(error)));
     }
   };
+  context.subscriptions.push(vscode.workspace.onDidChangeConfiguration(event => {
+    if (!event.affectsConfiguration("claudeCodeZhCnPatch.offlineOnly") || !offlineOnly()) return;
+    setCatalog();
+    void runManualPatch(async () => {
+      if (offlineOnly() && context.globalState.get(key)) await switchCatalog(context);
+    }).catch(error => {
+      void vscode.window.showWarningMessage(`已使用内置词库，页面重建失败：${String(error)}`);
+    });
+  }));
   const timer = setInterval(check, 60000);
   const startup = setTimeout(check, 10000);
   context.subscriptions.push({ dispose: () => { clearInterval(timer); clearTimeout(startup); } });

@@ -28,6 +28,18 @@ code --install-extension shanjiancaofu.claude-code-zh-cn-patch-helper
 
 [应用补丁演示（旧版界面）](./media/apply-patch.gif)
 
+## 离线使用
+
+VSIX 内置完整的 `translations/zh-CN.json`。安装官方 Claude Code 和本汉化包后，首次汉化、重新应用、漏翻扫描和恢复原版均可在断网环境下使用。源码 CLI 默认读取同一份内置词库。
+
+若要始终使用内置词库，可在 VS Code 用户设置中加入以下配置。它会忽略在线缓存，并停用本插件的手动和自动联网检查。
+
+```json
+{
+  "claudeCodeZhCnPatch.offlineOnly": true
+}
+```
+
 ## 日常使用
 
 点击状态栏的「Claude 汉化」打开菜单。

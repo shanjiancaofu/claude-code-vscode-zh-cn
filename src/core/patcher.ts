@@ -12,7 +12,7 @@ export async function applyPatch(options: RuntimeOptions): Promise<PatchReport> 
   options.onProgress?.("定位 Claude Code 扩展");
   const target = await detectLatestExtension(options.targetPath);
   options.onProgress?.("加载翻译规则");
-  const pack = await loadTranslationPack(options.translationPath);
+  const pack = options.catalog ?? await loadTranslationPack(options.translationPath);
   const pipeline = {
     preRules: options.preTranslationRules,
     postRules: options.postTranslationRules

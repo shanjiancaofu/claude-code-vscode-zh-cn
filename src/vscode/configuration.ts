@@ -1,14 +1,18 @@
 import * as vscode from "vscode";
-import { RuntimeOptions, TranslationRule } from "../core/types";
+import { RuntimeOptions, TranslationPack, TranslationRule } from "../core/types";
 
 export function configuration(): vscode.WorkspaceConfiguration {
   return vscode.workspace.getConfiguration("claudeCodeZhCnPatch");
 }
 
-let activeCatalog: string | undefined;
+let activeCatalog: TranslationPack | undefined;
 
-export function setCatalog(file?: string): void {
-  activeCatalog = file;
+export function setCatalog(pack?: TranslationPack): void {
+  activeCatalog = pack;
+}
+
+export function offlineOnly(): boolean {
+  return configuration().get<boolean>("offlineOnly", false);
 }
 
 function configuredRules(name: "preTranslationRules" | "postTranslationRules"): TranslationRule[] {
@@ -26,7 +30,7 @@ export function configuredTargetPath(): string | undefined {
 export function runtimeOptions(): RuntimeOptions {
   return {
     mode: "vscode",
-    translationPath: activeCatalog,
+    catalog: offlineOnly() ? undefined : activeCatalog,
     targetPath: configuredTargetPath(),
     createBackup: configuration().get<boolean>("createBackup", true),
     preTranslationRules: configuredRules("preTranslationRules"),

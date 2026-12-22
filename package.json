@@ -120,6 +120,9 @@
     "configuration": {
       "title": "%extension.category%",
       "properties": {
+        "claudeCodeZhCnPatch.offlineOnly": {
+          "type": "boolean", "default": false, "scope": "machine", "description": "%settings.offlineOnly%"
+        },
         "claudeCodeZhCnPatch.autoUpdateTranslations": {
           "type": "boolean", "default": false, "scope": "machine", "description": "%settings.autoUpdateTranslations%"
         },
