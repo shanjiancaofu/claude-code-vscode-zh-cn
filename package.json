@@ -230,7 +230,7 @@
     "check:catalog": "tsx -e \"require('./src/core/translation').loadTranslationPack().catch(error => { console.error(error.message); process.exitCode = 1; })\"",
     "test": "npm run compile && node --test dist/test/*.test.js",
     "check": "npm run lint && npm run check:catalog && npm test",
-    "package": "npm run compile && vsce package --no-dependencies"
+    "package": "npm run compile && vsce package"
   },
   "devDependencies": {
     "@types/node": "^20.0.0",
@@ -240,5 +240,8 @@
     "eslint": "^9.39.5",
     "tsx": "^4.0.0",
     "typescript": "^5.0.0"
+  },
+  "dependencies": {
+    "acorn": "8.19.2"
   }
 }

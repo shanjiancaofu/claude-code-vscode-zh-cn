@@ -1,3 +1,4 @@
+import { guardScript } from "./guard";
 import {
   ReplacementResult,
   TranslationMap,
@@ -243,32 +244,6 @@ export function replaceRawFragments(source: string, translations: TranslationMap
   return { content, count };
 }
 
-function translateJson(value: unknown, translations: TranslationMap): { value: unknown; count: number } {
-  if (typeof value === "string") {
-    const target = translations[value];
-    return target === undefined ? { value, count: 0 } : { value: target, count: 1 };
-  }
-  if (Array.isArray(value)) {
-    let count = 0;
-    const translated = value.map(item => {
-      const result = translateJson(item, translations);
-      count += result.count;
-      return result.value;
-    });
-    return { value: translated, count };
-  }
-  if (value && typeof value === "object") {
-    let count = 0;
-    const translated: Record<string, unknown> = {};
-    for (const [key, item] of Object.entries(value)) {
-      const result = translateJson(item, translations);
-      translated[key] = result.value;
-      count += result.count;
-    }
-    return { value: translated, count };
-  }
-  return { value, count: 0 };
-}
 
 function applySettingsTranslations(root: unknown, settings: SettingsTranslationMap): number {
   if (!root || typeof root !== "object") return 0;
@@ -333,14 +308,15 @@ function applyPackageTextTranslations(root: unknown, translations: TranslationMa
     }
     const record = node as Record<string, unknown>;
     for (const [key, value] of Object.entries(record)) {
+      if (["command", "when", "enablement", "default", "enum", "configurationDefaults", "args", "icon", "id"].includes(key)) continue;
       if (key === "enumDescriptions" && Array.isArray(value)) {
         record[key] = value.map(item => {
-          if (typeof item !== "string" || !translations[item]) return item;
+          if (typeof item !== "string" || !Object.hasOwn(translations, item) || translations[item] === item) return item;
           count++;
           return translations[item];
         });
       } else if (typeof value === "string" && packageDisplayFields.has(key)) {
-        const translated = translations[value];
+        const translated = Object.hasOwn(translations, value) ? translations[value] : undefined;
         if (translated && translated !== value) {
           record[key] = translated;
           count++;
@@ -360,13 +336,23 @@ export function replacePackageJson(
   settings: SettingsTranslationMap = {}
 ): ReplacementResult {
   const parsed = JSON.parse(source) as unknown;
-  const textCount = applyPackageTextTranslations(parsed, settings.texts ?? {});
-  const result = translateJson(parsed, translations);
-  const settingsCount = applySettingsTranslations(result.value, settings);
-  return { content: `${JSON.stringify(result.value, null, "\t")}\n`, count: textCount + result.count + settingsCount };
+  const texts = { ...translations, ...settings.texts };
+  let count = applyPackageTextTranslations(parsed, texts);
+  if (parsed && typeof parsed === "object") {
+    const manifest = parsed as Record<string, unknown>;
+    for (const key of ["description", "displayName"]) {
+      const value = manifest[key];
+      if (typeof value === "string" && Object.hasOwn(texts, value) && texts[value] !== value) {
+        manifest[key] = texts[value];
+        count++;
+      }
+    }
+  }
+  count += applySettingsTranslations(parsed, settings);
+  return { content: count ? `${JSON.stringify(parsed, null, "\t")}\n` : source, count };
 }
 
-export function replaceFile(
+function translateFile(
   relativePath: string,
   source: string,
   pack: TranslationPack,
@@ -384,6 +370,16 @@ export function replaceFile(
   if (relativePath === "extension.js") return replaceJavaScript(source, pack.host);
   if (relativePath === "package.json") return replacePackageJson(source, pack.package, pack.settings);
   throw new Error(`不允许修改非白名单文件：${relativePath}`);
+}
+
+function guardResult(file: string, source: string, result: ReplacementResult): ReplacementResult {
+  if (file === "package.json" || !result.count) return result;
+  const content = guardScript(file, source, result.content, true);
+  return { content, count: content === source ? 0 : result.count };
+}
+
+export function replaceFile(file: string, source: string, pack: TranslationPack, options: TranslationPipelineOptions = {}) {
+  return guardResult(file, source, translateFile(file, source, pack, options));
 }
 
 export async function replaceFileInBatches(
@@ -410,5 +406,5 @@ export async function replaceFileInBatches(
   const strings = replaceJavaScript(staticRules.content, pack.ui, protectedIpcValues);
   const fragments = replaceRawFragments(strings.content, pack.rawFragments);
   const after = applyTranslationRules(fragments.content, options.postRules ?? [], protectedIpcValues);
-  return { content: after.content, count: count + staticRules.count + strings.count + fragments.count + after.count };
+  return guardResult(relativePath, source, { content: after.content, count: count + staticRules.count + strings.count + fragments.count + after.count });
 }

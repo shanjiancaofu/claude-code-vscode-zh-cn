@@ -4,6 +4,7 @@ import { detectExtensions } from "../core/detector";
 import { extractIpcValues, replaceFile } from "../core/replacement";
 import { loadTranslationPack } from "../core/translation";
 import { PATCH_FILES } from "../core/constants";
+import { guardScript } from "../core/guard";
 
 function checkSyntax(source: string, module: boolean): void {
   const args = module ? ["--check", "--input-type=module"] : ["--check", "--input-type=commonjs"];
@@ -16,10 +17,16 @@ function checkSyntax(source: string, module: boolean): void {
 }
 
 async function verify(args: string[]): Promise<void> {
-  if (args.length && (args.length !== 2 || args[0] !== "--target")) {
-    throw new Error("Usage: npm run verify -- [--target <extension-directory>]");
+  const directories: string[] = [];
+  for (let i = 0; i < args.length; i += 2) {
+    if (args[i] !== "--target" || !args[i + 1]) {
+      throw new Error("Usage: npm run verify -- [--target <extension-directory>]...");
+    }
+    directories.push(args[i + 1]);
   }
-  const targets = await detectExtensions(args[1]);
+  const targets = directories.length
+    ? (await Promise.all(directories.map(directory => detectExtensions(directory)))).flat()
+    : await detectExtensions();
   if (!targets.length) throw new Error("没有找到可验证的 Claude Code 安装目录。");
   const pack = await loadTranslationPack();
   for (const target of targets) {
@@ -31,6 +38,7 @@ async function verify(args: string[]): Promise<void> {
           JSON.parse(preview.content);
         } else {
           checkSyntax(preview.content, file === "webview/index.js");
+          guardScript(file, original, preview.content);
           const before = extractIpcValues(original);
           const after = extractIpcValues(preview.content);
           if (before.size !== after.size || [...before].some(value => !after.has(value))) {

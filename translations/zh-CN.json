@@ -13436,7 +13436,7 @@
     },
     {
       "original": "`, \\$\\{([^}]+)\\} web search`",
-      "chinese": "`，$1 次网页搜索`",
+      "chinese": "`，${$1} 次网页搜索`",
       "regex": true,
       "flags": "g"
     },

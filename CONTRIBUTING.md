@@ -51,7 +51,7 @@ CLI 入口在 `src/cli/`，VS Code 入口在 `src/extension.ts`。补丁、备�
 
 ## 开发流程
 
-运行 `npm run verify` 可在内存中模拟汉化本机检测到的各个 Claude Code 版本，检查脚本语法、IPC 标识符集合及清单 JSON。指定单个安装时使用 `npm run verify -- --target <扩展目录>`。
+运行 `npm run verify` 可在内存中模拟汉化本机检测到的各个 Claude Code 版本，检查脚本语法、翻译前后的 AST 结构、逻辑字符串、IPC 标识符集合及清单 JSON。可重复指定目录，例如 `npm run verify -- --target <旧版本目录> --target <新版本目录>`。对比完整版本时请使用原始文件或校验通过的备份。
 
 ```bash
 npm install

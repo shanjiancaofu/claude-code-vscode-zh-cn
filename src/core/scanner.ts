@@ -18,7 +18,7 @@ export interface ScannedFile extends PatchFileResult {
 }
 
 export function rulesHash(pack: TranslationPack, options: TranslationPipelineOptions): string {
-  return sha256(JSON.stringify([pack, options.preRules ?? [], options.postRules ?? []]));
+  return sha256(JSON.stringify(["ast-guard-v1", pack, options.preRules ?? [], options.postRules ?? []]));
 }
 
 export async function scanTarget(

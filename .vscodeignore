@@ -16,4 +16,4 @@ eslint.config.mjs
 media/source/**
 tsconfig.json
 *.vsix
-node_modules/**
+node_modules/acorn/bin/**
