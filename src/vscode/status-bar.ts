@@ -67,6 +67,7 @@ export function registerStatusBar(context: vscode.ExtensionContext): void {
       { label: "$(output) 查看报告", command: "claudeCodeZhCnPatch.report" },
       { label: "$(discard) 恢复原版", command: "claudeCodeZhCnPatch.restore" },
       { label: "$(gear) 打开设置", command: "claudeCodeZhCnPatch.openSettings" },
+      { label: "$(refresh) 刷新所有页面", description: "刷新所有 Webview，包括 Claude Code", command: "workbench.action.webview.reloadWebviewAction" },
       { label: "$(window) 重载窗口", command: "workbench.action.reloadWindow" }
     ], { placeHolder: "Claude Code 汉化操作" });
     if (choice) await vscode.commands.executeCommand(choice.command);
@@ -79,5 +80,5 @@ export function registerStatusBar(context: vscode.ExtensionContext): void {
       void refreshPatchStatus();
     }
   }));
-  void refreshPatchStatus();
+  setPatchStatusWorking();
 }

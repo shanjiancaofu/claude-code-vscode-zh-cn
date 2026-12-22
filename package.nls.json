@@ -1,4 +1,5 @@
 {
+  "settings.autoReloadWebviews": "Refresh all VS Code webviews when automatic patching changes the Claude Code webview.",
   "extension.category": "Claude Code Zh-CN Patch",
   "command.apply": "Apply Patch",
   "command.restore": "Restore Original Files",

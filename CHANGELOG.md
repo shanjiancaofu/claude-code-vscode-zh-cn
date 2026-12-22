@@ -1,5 +1,18 @@
 # 更新日志 / Changelog
 
+## 0.3.1 - 2026-12-22
+
+- 根据 [zstings/claude-code-zh-cn 2.1.6](https://github.com/zstings/claude-code-zh-cn/tree/3358198aef30122582c1d2e817ea2367927f0e9b) 更新至 Claude Code 2.1.353 的翻译，涵盖状态页、沙盒权限、语音和消息宽度设置。
+- 自动汉化写入页面后刷新 Webview。状态栏菜单和手动操作通知也提供刷新入口。
+- 合并启动检查，避免手动和自动应用同时写入。规则与文件哈希匹配时跳过已处理的文件。
+- 新增本地安装的模拟汉化、脚本语法和 IPC 标识符检查。扩展图标缩至 512×512。
+
+### English
+
+- Updated translations for Claude Code 2.1.353, including status, permissions, voice, and message width.
+- Refresh webviews after automatic page changes, skip unchanged patches, and coordinate manual and automatic operations.
+- Added local syntax and IPC checks and resized the Marketplace icon.
+
 ## 0.3.0 - 2026-12-15
 
 ### 中文

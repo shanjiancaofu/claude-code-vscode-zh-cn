@@ -1,12 +1,24 @@
 import * as vscode from "vscode";
 import { applyPatch } from "../core/patcher";
 import { runtimeOptions, configuration } from "./configuration";
-import { outputChannel, writeReport } from "./ui";
+import { outputChannel, reloadPages, writeReport } from "./ui";
 import { refreshPatchStatus, setPatchStatusError, setPatchStatusWorking } from "./status-bar";
 
 let pending: NodeJS.Timeout | undefined;
 let activeRun: Promise<void> | undefined;
 let lastReportedError: string | undefined;
+let manualBusy = false;
+
+export async function runManualPatch(work: () => Promise<void>): Promise<void> {
+  if (manualBusy) return;
+  manualBusy = true;
+  try {
+    await activeRun;
+    await work();
+  } finally {
+    manualBusy = false;
+  }
+}
 
 function targetSignature(): string | undefined {
   const extensionId = configuration().get<string>("claudeCodeExtensionId", "Anthropic.claude-code");
@@ -17,7 +29,10 @@ function targetSignature(): string | undefined {
 }
 
 async function runAutomaticPatch(reason: "startup" | "update"): Promise<void> {
-  if (activeRun) return activeRun;
+  if (manualBusy || activeRun) {
+    if (reason === "update") schedule(reason, 1500);
+    return;
+  }
   activeRun = (async () => {
     setPatchStatusWorking(reason === "startup" ? "正在执行启动汉化检查" : "正在处理 Claude Code 更新");
     try {
@@ -32,12 +47,18 @@ async function runAutomaticPatch(reason: "startup" | "update"): Promise<void> {
       if (report.availableReplacements) {
         outputChannel().appendLine(`Automatic ${reason} patch applied: ${report.availableReplacements} replacements.`);
       }
-      if (report.availableReplacements && configuration().get<boolean>("showNotifications", true)) {
-        const choice = await vscode.window.showInformationMessage(
-          "Claude Code 中文补丁已自动更新。重新加载窗口后生效。",
-          "立即重新加载"
-        );
-        if (choice === "立即重新加载") await vscode.commands.executeCommand("workbench.action.reloadWindow");
+      const changed = report.files.filter(file => file.sha256Before !== file.sha256After);
+      const pageChanged = changed.some(file => file.relativePath === "webview/index.js");
+      const refreshed = pageChanged && configuration().get<boolean>("autoReloadWebviews", true) && await reloadPages();
+      if (changed.length && configuration().get<boolean>("showNotifications", true)) {
+        const message = refreshed ? "汉化已更新，已刷新 Webview。"
+          : "汉化已更新。";
+        if (!refreshed || changed.some(file => file.relativePath !== "webview/index.js")) {
+          const detail = refreshed ? "命令和设置的更改将在窗口重载后生效。" : "重载窗口后生效。";
+          void vscode.window.showInformationMessage(message + detail, "重载窗口").then(choice => {
+            if (choice) return vscode.commands.executeCommand("workbench.action.reloadWindow");
+          });
+        } else void vscode.window.showInformationMessage(message);
       }
       await refreshPatchStatus();
     } catch (error) {
@@ -49,13 +70,14 @@ async function runAutomaticPatch(reason: "startup" | "update"): Promise<void> {
         setPatchStatusError(message);
         if (lastReportedError !== message) {
           lastReportedError = message;
-          const choice = await vscode.window.showWarningMessage(
+          void vscode.window.showWarningMessage(
             `Claude Code 自动汉化未完成：${message}`,
             "查看日志",
             "打开设置"
-          );
-          if (choice === "查看日志") outputChannel().show(true);
-          if (choice === "打开设置") await vscode.commands.executeCommand("claudeCodeZhCnPatch.openSettings");
+          ).then(choice => {
+            if (choice === "查看日志") outputChannel().show(true);
+            if (choice === "打开设置") return vscode.commands.executeCommand("claudeCodeZhCnPatch.openSettings");
+          });
         }
       }
     } finally {
@@ -82,5 +104,6 @@ export function registerAutomation(context: vscode.ExtensionContext): void {
     if (targetChanged && configuration().get<boolean>("autoApplyOnUpdate", true)) schedule("update", 1500);
   }));
   context.subscriptions.push({ dispose: () => pending && clearTimeout(pending) });
-  if (configuration().get<boolean>("autoApplyOnStartup", true)) schedule("startup", 2000);
+  if (configuration().get<boolean>("autoApplyOnStartup", true)) void runAutomaticPatch("startup");
+  else void refreshPatchStatus();
 }

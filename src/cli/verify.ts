@@ -1,0 +1,52 @@
+import { spawnSync } from "node:child_process";
+import { readTranslationSource } from "../core/backup";
+import { detectExtensions } from "../core/detector";
+import { extractIpcValues, replaceFile } from "../core/replacement";
+import { loadTranslationPack } from "../core/translation";
+import { PATCH_FILES } from "../core/constants";
+
+function checkSyntax(source: string, module: boolean): void {
+  const args = module ? ["--check", "--input-type=module"] : ["--check", "--input-type=commonjs"];
+  const result = spawnSync(process.execPath, args, { input: source, encoding: "utf8", maxBuffer: 16 * 1024 * 1024 });
+  if (result.error) throw result.error;
+  if (result.status !== 0) {
+    const message = result.stderr.split("\n").find(line => line.includes("SyntaxError:"));
+    throw new Error(message ?? "脚本语法检查失败");
+  }
+}
+
+async function verify(args: string[]): Promise<void> {
+  if (args.length && (args.length !== 2 || args[0] !== "--target")) {
+    throw new Error("Usage: npm run verify -- [--target <extension-directory>]");
+  }
+  const targets = await detectExtensions(args[1]);
+  if (!targets.length) throw new Error("没有找到可验证的 Claude Code 安装目录。");
+  const pack = await loadTranslationPack();
+  for (const target of targets) {
+    for (const file of PATCH_FILES) {
+      try {
+        const original = await readTranslationSource(target, file);
+        const preview = replaceFile(file, original, pack);
+        if (file === "package.json") {
+          JSON.parse(preview.content);
+        } else {
+          checkSyntax(preview.content, file === "webview/index.js");
+          const before = extractIpcValues(original);
+          const after = extractIpcValues(preview.content);
+          if (before.size !== after.size || [...before].some(value => !after.has(value))) {
+            throw new Error("IPC 标识符集合发生变化");
+          }
+        }
+        console.log(`${target.version} ${file} 通过，预览替换 ${preview.count} 处`);
+      } catch (error) {
+        console.error(`${target.version} ${file}：${error instanceof Error ? error.message : String(error)}`);
+        process.exitCode = 1;
+      }
+    }
+  }
+}
+
+verify(process.argv.slice(2)).catch(error => {
+  console.error(error instanceof Error ? error.message : String(error));
+  process.exitCode = 1;
+});

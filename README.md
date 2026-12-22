@@ -6,13 +6,13 @@
 [![CI](https://github.com/shanjiancaofu/claude-code-vscode-zh-cn/actions/workflows/ci.yml/badge.svg)](https://github.com/shanjiancaofu/claude-code-vscode-zh-cn/actions/workflows/ci.yml)
 [![VS Code Marketplace](https://img.shields.io/visual-studio-marketplace/v/shanjiancaofu.claude-code-zh-cn-patch-helper?label=VS%20Code%20Marketplace)](https://marketplace.visualstudio.com/items?itemName=shanjiancaofu.claude-code-zh-cn-patch-helper)
 
-为官方 Claude Code VS Code 扩展提供简体中文界面，支持自动汉化、补丁预览、校验备份和恢复。仓库中的 `0.3.0` 翻译表以 Claude Code `2.1.346` 为基准。
+为官方 Claude Code VS Code 扩展提供简体中文界面，支持自动汉化、补丁预览、校验备份和恢复。仓库中的 `0.3.1` 翻译表以 Claude Code `2.1.353` 为基准。
 
 ## 安装与首次使用
 
 1. 在 VS Code 扩展面板安装官方 **Claude Code for VS Code**（`Anthropic.claude-code`）。本汉化包要求 VS Code 1.98 或更高版本。
 2. 搜索 **Claude Code zh-CN（中文汉化包）**，核对发布者是 `shanjiancaofu` 后安装。[VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=shanjiancaofu.claude-code-zh-cn-patch-helper)
-3. 默认会在 VS Code 启动时和检测到 Claude Code 安装或更新后自动补齐汉化。收到成功通知后，点「立即重新加载」使译文生效。
+3. VS Code 启动或 Claude Code 更新后会自动补齐汉化。自 `0.3.1` 起，页面有改动时默认刷新所有 Webview。命令、设置等仍显示英文时，可点「重载窗口」。在设置中关闭 `claudeCodeZhCnPatch.autoReloadWebviews` 可改为手动刷新。
 4. 需要手动操作时，`0.3.0` 可点状态栏「Claude 汉化」→「应用汉化」，或在命令面板搜索 `Claude Code 汉化: 应用汉化`。英文界面及旧版可搜索 `Claude Code Zh-CN Patch: Apply Patch`。核对目标目录和替换数量，确认后重新加载窗口。
 
 命令行安装方式：

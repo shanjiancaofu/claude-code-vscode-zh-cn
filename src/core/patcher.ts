@@ -3,7 +3,7 @@ import path from "node:path";
 import { createBackup, discardBackup, extendBackup, finalizeBackup, findLatestBackup, isBackupCompatible } from "./backup";
 import { detectLatestExtension } from "./detector";
 import { saveReport } from "./report";
-import { scanTarget } from "./scanner";
+import { rulesHash, scanTarget } from "./scanner";
 import { PatchFileResult, PatchReport, RuntimeOptions } from "./types";
 import { loadTranslationPack } from "./translation";
 import { sha256, sha256File, writeFileAtomic, writeJson } from "../utils/storage";
@@ -13,10 +13,11 @@ export async function applyPatch(options: RuntimeOptions): Promise<PatchReport> 
   const target = await detectLatestExtension(options.targetPath);
   options.onProgress?.("加载翻译规则");
   const pack = await loadTranslationPack(options.translationPath);
-  const scanned = await scanTarget(target, pack, {
+  const pipeline = {
     preRules: options.preTranslationRules,
     postRules: options.postTranslationRules
-  }, file => options.onProgress?.(`扫描并翻译 ${file}`), options.onProgress);
+  };
+  const scanned = await scanTarget(target, pack, pipeline, file => options.onProgress?.(`扫描并翻译 ${file}`), options.onProgress);
   const files = scanned.map(({ originalContent: _original, patchedContent: _patched, ...file }) => file);
   const warnings: string[] = [];
   if (target.version !== pack.testedExtensionVersion) {
@@ -79,6 +80,7 @@ export async function applyPatch(options: RuntimeOptions): Promise<PatchReport> 
       await writeFileAtomic(file.absolutePath, file.patchedContent);
     }
     options.onProgress?.("更新备份校验和");
+    backup.manifest.rulesHash = rulesHash(pack, pipeline);
     await finalizeBackup(backup);
   } catch (error) {
     for (const file of changed) await writeFileAtomic(file.absolutePath, file.originalContent);

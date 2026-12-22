@@ -3,6 +3,7 @@ import { applyPatch, reapplyPatch, restoreOriginalFiles } from "../core/patcher"
 import { getStatus, latestReportPath, saveStatusReport, showLatestReport } from "../core/report";
 import { confirmApply, confirmRestore, offerReload, outputChannel, writeReport, writeStatus, showStatus, withPatchProgress } from "./ui";
 import { configuration, runtimeOptions } from "./configuration";
+import { runManualPatch } from "./automation";
 import { refreshPatchStatus, setPatchStatusError, setPatchStatusWorking } from "./status-bar";
 
 async function handleError(error: unknown): Promise<void> {
@@ -30,7 +31,9 @@ export function registerCommands(context: vscode.ExtensionContext): void {
   const register = (name: string, callback: () => Promise<void>) => {
     context.subscriptions.push(vscode.commands.registerCommand(name, async () => {
       try {
-        await callback();
+        if (["apply", "reapply", "restore", "restoreBeforeUninstall"].includes(name.split(".").pop()!)) {
+          await runManualPatch(callback);
+        } else await callback();
       } catch (error) {
         await handleError(error);
       }
@@ -49,6 +52,10 @@ export function registerCommands(context: vscode.ExtensionContext): void {
     if (!(await confirmApply(preview, configuration().get<boolean>("dryRunBeforeApply", true), options.createBackup))) return;
     const report = await withPatchProgress("应用 Claude Code 汉化", onProgress => applyPatch({ ...options, onProgress }));
     writeReport(report);
+    if (!report.availableReplacements) {
+      await refreshPatchStatus();
+      return;
+    }
     if (configuration().get<boolean>("showReportAfterPatch", true)) outputChannel().show(true);
     await refreshPatchStatus();
     await offerReload("中文补丁已应用。建议重新加载 VS Code 窗口以生效。", showReportCommand);

@@ -51,7 +51,7 @@ export function collectResiduals(source: string, pack: TranslationPack, ipcValue
   const excluded = new Map<string, string>();
   const displayRoots: ts.Expression[] = [];
   const displayNodes = new Set<ts.Node>();
-  const fields = new Set(["children", "title", "label", "placeholder", "tooltip", "aria-label", "alt", "description", "message"]);
+  const fields = new Set(["children", "title", "label", "placeholder", "tooltip", "aria-label", "ariaLabel", "closeLabel", "alt", "description", "message"]);
   const pending: ts.Node[] = [tree];
   while (pending.length) {
     const node = pending.pop()!;

@@ -1,4 +1,5 @@
 {
+  "settings.autoReloadWebviews": "自动汉化更新 Claude Code 页面后，刷新 VS Code 中所有 Webview。",
   "extension.category": "Claude Code 汉化",
   "command.apply": "应用汉化",
   "command.restore": "恢复原版",

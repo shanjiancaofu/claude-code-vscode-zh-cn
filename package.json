@@ -2,7 +2,7 @@
   "name": "claude-code-zh-cn-patch-helper",
   "displayName": "Claude Code zh-CN（中文汉化包）",
   "description": "Unofficial zh-CN UI patch helper for the Claude Code VS Code extension.",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "publisher": "shanjiancaofu",
   "icon": "media/icon.png",
   "galleryBanner": {
@@ -114,6 +114,11 @@
           "default": true,
           "description": "%settings.dryRunBeforeApply%"
         },
+        "claudeCodeZhCnPatch.autoReloadWebviews": {
+          "type": "boolean",
+          "default": true,
+          "description": "%settings.autoReloadWebviews%"
+        },
         "claudeCodeZhCnPatch.autoApplyOnStartup": {
           "type": "boolean",
           "default": true,
@@ -219,6 +224,7 @@
     "dry-run": "tsx src/cli/index.ts apply --dry-run",
     "compare:translations": "tsx src/cli/compare-translations.ts",
     "check:residual": "tsx src/cli/check-residual.ts",
+    "verify": "tsx src/cli/verify.ts",
     "sync:translations": "tsx src/cli/sync-translations.ts",
     "lint": "eslint src test",
     "check:catalog": "tsx -e \"require('./src/core/translation').loadTranslationPack().catch(error => { console.error(error.message); process.exitCode = 1; })\"",

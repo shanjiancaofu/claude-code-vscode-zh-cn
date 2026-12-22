@@ -17,6 +17,10 @@ export interface ScannedFile extends PatchFileResult {
   patchedContent: Buffer;
 }
 
+export function rulesHash(pack: TranslationPack, options: TranslationPipelineOptions): string {
+  return sha256(JSON.stringify([pack, options.preRules ?? [], options.postRules ?? []]));
+}
+
 export async function scanTarget(
   target: TargetExtensionInfo,
   pack: TranslationPack,
@@ -25,20 +29,30 @@ export async function scanTarget(
   onProgress?: (message: string) => void
 ): Promise<ScannedFile[]> {
   const results: ScannedFile[] = [];
+  const backup = await findLatestBackup(target);
+  const sameRules = backup?.manifest.rulesHash === rulesHash(pack, options);
   for (const relativePath of PATCH_FILES) {
     onFile?.(relativePath);
     const absolutePath = path.join(target.path, relativePath);
     const originalContent = await fs.readFile(absolutePath);
+    const sha256Before = sha256(originalContent);
+    const entry = backup?.manifest.files.find(file => file.relativePath === relativePath);
+    if (sameRules && entry?.sha256After === sha256Before && entry.sha256After !== entry.sha256Before) {
+      results.push({ relativePath, absolutePath, originalContent, patchedContent: originalContent,
+        replacementCount: 0, sha256Before, sha256After: sha256Before });
+      continue;
+    }
     const source = originalContent.toString("utf8");
     const replacement = onProgress
       ? await replaceFileInBatches(relativePath, source, pack, options, onProgress)
       : replaceFile(relativePath, source, pack, options);
-    const patchedContent = Buffer.from(replacement.content, "utf8");
+    const changed = replacement.count > 0 && replacement.content !== source;
+    const patchedContent = changed ? Buffer.from(replacement.content, "utf8") : originalContent;
     results.push({
       relativePath,
       absolutePath,
-      replacementCount: replacement.count,
-      sha256Before: sha256(originalContent),
+      replacementCount: changed ? replacement.count : 0,
+      sha256Before,
       sha256After: sha256(patchedContent),
       originalContent,
       patchedContent

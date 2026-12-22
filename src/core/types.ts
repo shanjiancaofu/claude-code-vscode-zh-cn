@@ -95,6 +95,7 @@ export interface BackupFileEntry extends PatchFileResult {
 }
 
 export interface BackupManifest {
+  rulesHash?: string;
   toolVersion: string;
   targetExtension: string;
   targetVersion: string;

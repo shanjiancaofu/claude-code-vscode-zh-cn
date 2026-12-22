@@ -7,7 +7,7 @@ body:
     id: version
     attributes:
       label: Claude Code 版本
-      placeholder: 例如 2.1.346
+      placeholder: 例如 2.1.353
     validations:
       required: true
   - type: input

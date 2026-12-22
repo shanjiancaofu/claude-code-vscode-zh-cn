@@ -65,9 +65,22 @@ export async function confirmRestore(targetPath: string): Promise<boolean> {
   return choice === "恢复";
 }
 
+export async function reloadPages(): Promise<boolean> {
+  try {
+    await vscode.commands.executeCommand("workbench.action.webview.reloadWebviewAction");
+    return true;
+  } catch (error) {
+    outputChannel().appendLine(`刷新 Webview 失败：${String(error)}`);
+    return false;
+  }
+}
+
 export async function offerReload(message: string, showReport: () => Promise<void>): Promise<void> {
-  const choice = await vscode.window.showInformationMessage(message, "Reload Window", "查看报告", "关闭");
-  if (choice === "Reload Window") await vscode.commands.executeCommand("workbench.action.reloadWindow");
+  const choice = await vscode.window.showInformationMessage(message, "刷新所有页面", "重载窗口", "查看报告");
+  if (choice === "刷新所有页面" && !(await reloadPages())) {
+    await vscode.window.showWarningMessage("页面刷新失败，请从「Claude 汉化」菜单重载窗口。");
+  }
+  if (choice === "重载窗口") await vscode.commands.executeCommand("workbench.action.reloadWindow");
   if (choice === "查看报告") await showReport();
 }
 
