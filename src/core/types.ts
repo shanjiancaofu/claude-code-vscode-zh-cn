@@ -56,6 +56,7 @@ export interface TranslationPack {
     name: string;
     description: string;
     version: string;
+    updatedAt?: string;
     targetExtension: string;
   };
   locale: string;

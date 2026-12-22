@@ -11,6 +11,7 @@ docs/*-orin.md
 !.env.example
 .npmrc
 *.pem
+!translations/catalog-public.pem
 *.key
 *.p12
 *.pfx

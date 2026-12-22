@@ -3,6 +3,7 @@
     "name": "zh-CN",
     "description": "Simplified Chinese UI translations for Claude Code VS Code, based on Claude Code 2.1.353.",
     "version": "1.0.1",
+    "updatedAt": "2026-12-22",
     "targetExtension": "anthropic.claude-code"
   },
   "locale": "zh-CN",

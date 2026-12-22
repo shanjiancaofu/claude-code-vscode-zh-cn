@@ -2,12 +2,10 @@ import * as vscode from "vscode";
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import { loadTranslationPack } from "../core/translation";
-import { rulesHash } from "../core/scanner";
-import { replaceFileInBatches } from "../core/replacement";
+import { authenticateCatalog, rebuildCatalog } from "../core/catalog-update";
 import { TOOL_VERSION } from "../core/constants";
 import { detectLatestExtension } from "../core/detector";
-import { findLatestBackup, finalizeBackup, readTranslationSource } from "../core/backup";
-import { sha256, sha256File, writeFileAtomic, writeJson } from "../utils/storage";
+import { sha256, writeJson } from "../utils/storage";
 import { configuration, offlineOnly, runtimeOptions, setCatalog } from "./configuration";
 import { isRestored, runManualPatch } from "./automation";
 import { outputChannel, reloadPages } from "./ui";
@@ -15,12 +13,19 @@ import { refreshPatchStatus } from "./status-bar";
 
 const repo = "shanjiancaofu/claude-code-vscode-zh-cn";
 const interval = 6 * 60 * 60 * 1000;
+const retryDelay = 5 * 60 * 1000;
+let retryAfter = 0;
 const key = "zhCN.catalog";
-interface Cache { version: string; hash: string; engine: string }
+interface Cache { version: string; hash: string; engine: string; signature: string }
 let busy = false;
 
 function newer(a: string, b: string): boolean {
   return /^\d+\.\d+\.\d+$/.test(a) && a.localeCompare(b, "en", { numeric: true }) > 0;
+}
+
+function newerCatalog(a: { version: string; updatedAt?: string }, b: { version: string; updatedAt?: string }): boolean {
+  if (a.version !== b.version) return newer(a.version, b.version);
+  return Date.parse(a.updatedAt ?? "") > (b.updatedAt ? Date.parse(b.updatedAt) : 0);
 }
 
 async function download(url: string): Promise<unknown> {
@@ -54,88 +59,73 @@ export async function showChangelog(context: vscode.ExtensionContext): Promise<v
   await vscode.commands.executeCommand("markdown.showPreview", uri);
 }
 
-async function switchCatalog(context: vscode.ExtensionContext, next?: Cache): Promise<boolean> {
+async function switchCatalog(context: vscode.ExtensionContext, next?: Cache, preserveCache = false): Promise<boolean> {
   const file = next && cachePath(context, next.hash);
   const pack = await loadTranslationPack(file);
   if (next && (offlineOnly() || sha256(JSON.stringify(pack)) !== next.hash)) {
     throw new Error("在线词库已停用或校验失败。");
   }
+  if (next) await authenticateCatalog(pack, next.signature);
   const options = runtimeOptions();
   const target = !isRestored(context) && options.createBackup
     ? await detectLatestExtension(options.targetPath).catch(() => undefined) : undefined;
-  const backup = target && await findLatestBackup(target);
-  const entry = backup?.manifest.files.find(item => item.relativePath === "webview/index.js");
-  let changed = false;
-  if (target && backup && entry) {
-    const live = path.join(target.path, entry.relativePath);
-    const previous = await fs.readFile(live);
-    if (sha256(previous) !== entry.sha256After) throw new Error("页面文件与备份记录不匹配，已停止更新。");
-    const source = await readTranslationSource(target, "webview/index.js");
-    const pipeline = { preRules: options.preTranslationRules, postRules: options.postTranslationRules };
-    const result = await replaceFileInBatches(entry.relativePath, source, pack, pipeline, () => {});
-    const hash = sha256(result.content);
-    changed = hash !== entry.sha256After;
-    const oldManifest = structuredClone(backup.manifest);
-    if (next && offlineOnly()) throw new Error("已切换到离线模式。");
-    if (await sha256File(live) !== entry.sha256After) throw new Error("扫描期间页面发生变化，请重试。");
-    if (changed) await writeFileAtomic(live, result.content);
-    try {
-      entry.sha256After = hash;
-      entry.replacementCount = result.count;
-      backup.manifest.rulesHash = rulesHash(pack, pipeline);
-      await finalizeBackup(backup);
-      await context.globalState.update(key, next);
-    } catch (error) {
-      if (changed && await sha256File(live) === hash) await writeFileAtomic(live, previous);
-      await finalizeBackup({ ...backup, manifest: oldManifest });
-      throw error;
-    }
-  } else await context.globalState.update(key, next);
+  const commit = async () => {
+    if (!preserveCache) await context.globalState.update(key, next);
+  };
+  let changed: string[] = [];
+  if (target) {
+    changed = await rebuildCatalog(target, pack, options, commit, () => !next || !offlineOnly());
+  } else await commit();
   setCatalog(next ? pack : undefined);
   await refreshPatchStatus();
-  if (changed && configuration().get("autoReloadWebviews", true)) await reloadPages();
-  return changed;
+  if (changed.includes("webview/index.js") && configuration().get("autoReloadWebviews", true)) await reloadPages();
+  if (changed.some(file => file !== "webview/index.js") && configuration().get("showNotifications", true)) {
+    void vscode.window.showInformationMessage("主程序或设置翻译已更新，保存草稿后重载窗口生效。", "重载窗口")
+      .then(choice => choice ? vscode.commands.executeCommand("workbench.action.reloadWindow") : undefined);
+  }
+  return changed.length > 0;
+}
+
+async function fetchCatalog(base: string) {
+  const [raw, signature] = await Promise.all([download(base), download(base + ".sig")]);
+  const hash = await authenticateCatalog(raw, signature);
+  return { raw, signature: signature as string, hash };
 }
 
 async function updateCatalog(context: vscode.ExtensionContext, quiet: boolean): Promise<string> {
-  const raw = await download(`https://raw.githubusercontent.com/${repo}/main/translations/zh-CN.json`)
-    .catch(() => download(`https://cdn.jsdelivr.net/gh/${repo}@main/translations/zh-CN.json`));
-  const remote = raw as { locale?: string; meta?: { version?: string; targetExtension?: string; minExtensionVersion?: string }; ui?: Record<string, unknown> };
+  const { raw, signature, hash } = await fetchCatalog(`https://raw.githubusercontent.com/${repo}/main/translations/zh-CN.json`)
+    .catch(() => fetchCatalog(`https://cdn.jsdelivr.net/gh/${repo}@main/translations/zh-CN.json`));
+  const remote = raw as { locale?: string; meta?: { version?: string; updatedAt?: string; targetExtension?: string; minExtensionVersion?: string }; ui?: Record<string, unknown> };
   if (remote?.locale !== "zh-CN" || remote.meta?.targetExtension !== "anthropic.claude-code" ||
       typeof remote.meta.version !== "string" || !/^\d+\.\d+\.\d+$/.test(remote.meta.version) ||
       !remote.ui || typeof remote.ui !== "object" || Array.isArray(remote.ui)) throw new Error("在线词库格式无效");
   const version = remote.meta.version;
+  const updatedAt = remote.meta.updatedAt;
+  if (updatedAt !== undefined && (typeof updatedAt !== "string" || !Number.isFinite(Date.parse(updatedAt)))) {
+    throw new Error("在线词库更新日期无效");
+  }
   const minimum = remote.meta.minExtensionVersion;
   if (minimum !== undefined && (typeof minimum !== "string" || !/^\d+\.\d+\.\d+$/.test(minimum) || newer(minimum, TOOL_VERSION))) {
     throw new Error("此词库需要更新汉化插件");
   }
   const pack = await loadTranslationPack();
-  const current = context.globalState.get<Cache>(key);
-  if (!newer(version, current?.version ?? pack.meta.version)) return "简体中文词库已是最新。";
-  // Online data may supply plain labels only. Never load remote code fragments or regexes.
-  const overrides = new Map<string, string>();
-  for (const [source, target] of Object.entries(remote.ui)) {
-    if (typeof target !== "string" || !target.trim() || !source.trim()) throw new Error("在线词条无效");
-    if (!/[\p{Script=Han}]/u.test(target) || /[\r\n`{}]/.test(source + target) ||
-        source.length > 500 || target.length > 1000 || source in Object.prototype) continue;
-    if (pack.skippedUi?.some(rule => !rule.regex && [source, JSON.stringify(source)].includes(rule.original))) continue;
-    if (pack.ui[source] === target) continue;
-    overrides.set(JSON.stringify(source), JSON.stringify(target));
-    pack.ui[source] = target;
-  }
-  if (!overrides.size && !current) return "没有适用的固定文案更新。";
-  for (const rule of pack.uiRules ?? []) {
-    if (!rule.regex) rule.chinese = overrides.get(rule.original) ?? rule.chinese;
-  }
-  if (!quiet && await vscode.window.showInformationMessage(`发现简体中文词库 ${version}，切换到新版？`, "应用") !== "应用") return "已取消词库更新。";
-  if (quiet && !configuration().get("autoUpdateTranslations", false)) return "已关闭自动更新。";
-  pack.meta.version = version;
-  const hash = sha256(JSON.stringify(pack));
+  const current = runtimeOptions().catalog;
+  if (!newerCatalog({ version, updatedAt }, current?.meta ?? pack.meta)) return "简体中文词库已是最新。";
   const file = cachePath(context, hash);
-  await writeJson(file, pack);
-  await loadTranslationPack(file);
-  const changed = await switchCatalog(context, { version, hash, engine: TOOL_VERSION });
-  return `已切换到简体中文词库 ${version}。${changed ? "已更新页面文件。" : "当前页面文件未修改。"}`;
+  await writeJson(file, raw);
+  const candidate = await loadTranslationPack(file);
+  if (!candidate.uiRules?.length || !candidate.settings || !Object.keys(candidate.host).length ||
+      !Object.keys(candidate.ui).length || !Object.keys(candidate.package).length) throw new Error("在线词库不完整");
+  if (!quiet && await vscode.window.showInformationMessage(`发现简体中文词库 ${version}，切换到新版？`, "应用") !== "应用") return "已取消词库更新。";
+  if (offlineOnly() || (quiet && !configuration().get("autoUpdateTranslations", true))) return "已关闭自动更新。";
+  let changed: boolean | undefined;
+  await runManualPatch(async () => {
+    if (!offlineOnly() && (!quiet || configuration().get("autoUpdateTranslations", true))) {
+      changed = await switchCatalog(context, { version, hash, engine: TOOL_VERSION, signature });
+    }
+  });
+  if (changed === undefined) throw new Error("当前操作繁忙或更新已停用，请稍后再试。");
+  return `已切换到简体中文词库 ${version}。${changed ? "已更新扩展文件。" : "当前扩展文件未修改。"}`;
 }
 
 export async function checkUpdates(context: vscode.ExtensionContext, quiet: boolean): Promise<void> {
@@ -146,7 +136,6 @@ export async function checkUpdates(context: vscode.ExtensionContext, quiet: bool
   if (busy) return;
   busy = true;
   try {
-    if (quiet) await context.globalState.update("zhCN.lastCheck", Date.now());
     const messages: string[] = [];
     let releaseUrl: vscode.Uri | undefined;
     if (!quiet) {
@@ -160,8 +149,11 @@ export async function checkUpdates(context: vscode.ExtensionContext, quiet: bool
       } catch (error) { messages.push(`插件检查失败：${String(error)}`); }
     }
     try {
-      await runManualPatch(async () => { messages.push(await updateCatalog(context, quiet)); });
+      messages.push(await updateCatalog(context, quiet));
+      retryAfter = 0;
+      if (quiet) await context.globalState.update("zhCN.lastCheck", Date.now());
     } catch (error) {
+      retryAfter = Date.now() + retryDelay;
       if (quiet) throw error;
       messages.push(`词库更新失败：${String(error)}`);
     }
@@ -181,12 +173,12 @@ export async function resetCatalog(context: vscode.ExtensionContext): Promise<vo
   });
 }
 
-export async function initializeUpdates(context: vscode.ExtensionContext): Promise<void> {
+async function selectLocalCatalog(context: vscode.ExtensionContext, rebuild = false): Promise<void> {
   setCatalog();
   const cached = context.globalState.get<Cache>(key);
   if (cached && offlineOnly()) {
     try {
-      await switchCatalog(context);
+      await switchCatalog(context, undefined, true);
     } catch (error) {
       outputChannel().appendLine(`离线模式已启用，重建页面失败：${String(error)}`);
     }
@@ -194,15 +186,24 @@ export async function initializeUpdates(context: vscode.ExtensionContext): Promi
     try {
       const file = cachePath(context, cached.hash);
       const pack = await loadTranslationPack(file);
+      await authenticateCatalog(pack, cached.signature);
       if (cached.engine !== TOOL_VERSION || cached.version !== pack.meta.version || sha256(JSON.stringify(pack)) !== cached.hash) {
         throw new Error("缓存不兼容或已损坏");
       }
-      setCatalog(pack);
+      const bundled = await loadTranslationPack();
+      if (!newerCatalog(pack.meta, bundled.meta)) {
+        await switchCatalog(context);
+      } else if (rebuild) await switchCatalog(context, cached);
+      else setCatalog(pack);
     } catch (error) {
       outputChannel().appendLine(`已切回内置词库：${String(error)}`);
       await switchCatalog(context).catch(error => outputChannel().appendLine(String(error)));
     }
   }
+}
+
+export async function initializeUpdates(context: vscode.ExtensionContext): Promise<void> {
+  await selectLocalCatalog(context);
   const previous = context.globalState.get<string>("zhCN.version");
   await context.globalState.update("zhCN.version", TOOL_VERSION);
   if (previous && newer(TOOL_VERSION, previous) && configuration().get("showChangelogOnUpdate", true)) {
@@ -210,21 +211,19 @@ export async function initializeUpdates(context: vscode.ExtensionContext): Promi
       .then(choice => choice ? showChangelog(context) : undefined);
   }
   const check = () => {
-    if (!offlineOnly() && configuration().get("autoUpdateTranslations", false) &&
+    if (!offlineOnly() && configuration().get("autoUpdateTranslations", true) && Date.now() >= retryAfter &&
         Date.now() - context.globalState.get<number>("zhCN.lastCheck", 0) >= interval) {
       void checkUpdates(context, true).catch(error => outputChannel().appendLine(String(error)));
     }
   };
   context.subscriptions.push(vscode.workspace.onDidChangeConfiguration(event => {
-    if (!event.affectsConfiguration("claudeCodeZhCnPatch.offlineOnly") || !offlineOnly()) return;
-    setCatalog();
-    void runManualPatch(async () => {
-      if (offlineOnly() && context.globalState.get(key)) await switchCatalog(context);
-    }).catch(error => {
-      void vscode.window.showWarningMessage(`已使用内置词库，页面重建失败：${String(error)}`);
-    });
+    if (event.affectsConfiguration("claudeCodeZhCnPatch.offlineOnly")) {
+      void runManualPatch(() => selectLocalCatalog(context, true)).then(check).catch(error => {
+        void vscode.window.showWarningMessage(`词库切换失败：${String(error)}`);
+      });
+    } else if (event.affectsConfiguration("claudeCodeZhCnPatch.autoUpdateTranslations")) check();
   }));
   const timer = setInterval(check, 60000);
-  const startup = setTimeout(check, 10000);
+  const startup = setTimeout(check, 8000);
   context.subscriptions.push({ dispose: () => { clearInterval(timer); clearTimeout(startup); } });
 }

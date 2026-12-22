@@ -124,7 +124,7 @@
           "type": "boolean", "default": false, "scope": "machine", "description": "%settings.offlineOnly%"
         },
         "claudeCodeZhCnPatch.autoUpdateTranslations": {
-          "type": "boolean", "default": false, "scope": "machine", "description": "%settings.autoUpdateTranslations%"
+          "type": "boolean", "default": true, "scope": "machine", "description": "%settings.autoUpdateTranslations%"
         },
         "claudeCodeZhCnPatch.showChangelogOnUpdate": {
           "type": "boolean", "default": true, "description": "%settings.showChangelogOnUpdate%"
@@ -265,12 +265,13 @@
     "dry-run": "tsx src/cli/index.ts apply --dry-run",
     "compare:translations": "tsx src/cli/compare-translations.ts",
     "check:residual": "tsx src/cli/check-residual.ts",
+    "sign:catalog": "npm run check:catalog && node scripts/sign-catalog.cjs",
     "verify": "tsx src/cli/verify.ts",
     "sync:translations": "tsx src/cli/sync-translations.ts",
     "lint": "eslint src test",
     "check:catalog": "tsx -e \"require('./src/core/translation').loadTranslationPack().catch(error => { console.error(error.message); process.exitCode = 1; })\"",
     "test": "npm run compile && node --test dist/test/*.test.js",
-    "check": "npm run lint && npm run check:catalog && npm test",
+    "check": "npm run lint && npm run check:catalog && node scripts/sign-catalog.cjs --verify && npm test",
     "package": "npm run compile && vsce package"
   },
   "devDependencies": {

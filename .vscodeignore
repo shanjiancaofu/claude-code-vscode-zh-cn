@@ -29,3 +29,4 @@ dist/src/cli/verify.js
 dist/src/cli/compare-translations.js
 media/**
 !media/icon.png
+translations/*.sig
