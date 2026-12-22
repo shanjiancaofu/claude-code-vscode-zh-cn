@@ -1,4 +1,3 @@
-# Claude Code VS Code 简体中文补丁辅助工具
 # Claude Code zh-CN（中文汉化包）
 
 [English quick start](#english-quick-start) · [更新日志](./CHANGELOG.md) · [参与贡献](./CONTRIBUTING.md)
@@ -30,6 +29,14 @@ code --install-extension shanjiancaofu.claude-code-zh-cn-patch-helper
 [应用补丁演示（旧版界面）](./media/apply-patch.gif)
 
 ## 日常使用
+
+点击状态栏的「Claude 汉化」打开菜单。
+
+- **扫描漏翻** 会扫描当前安装的 Webview 文件。选中英文候选可跳到源码位置，多处命中时可以选择具体位置。用「查看漏翻列表并跳转」重新打开结果。英文候选需要人工确认。
+- **检查更新** 会查询 GitHub 最新插件版本和简体中文词库。手动检查时会先询问是否切换词库。插件升级后可直接查看更新日志。
+- **恢复内置词库** 会切回随 VSIX 分发的词库并关闭自动词库更新。要恢复英文，请选择「恢复原版」。
+
+自动词库更新默认关闭。开启 `claudeCodeZhCnPatch.autoUpdateTranslations` 后，每 6 小时检查一次本项目 GitHub 的简体中文固定界面文案，下载失败时尝试 jsDelivr。有可信备份时可在本地重建页面，已恢复英文时仅切换词库。正则规则和宿主程序翻译随插件版本更新。
 
 启用更新后自动汉化时，扩展会尝试提前处理 VS Code 已登记、等待启用的新版 Claude Code。检测到已打开的 Claude 会话标签页时，会跳过全局页面刷新，建议保存草稿后再重载窗口。
 

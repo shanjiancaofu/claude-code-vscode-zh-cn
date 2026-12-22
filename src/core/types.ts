@@ -10,7 +10,7 @@ export interface RuntimeOptions {
   targetPath?: string;
   preTranslationRules?: TranslationRule[];
   postTranslationRules?: TranslationRule[];
-  /** Internal/test override. Normal users always use the bundled translation pack. */
+  /** Validated local catalog selected by the extension or CLI. */
   translationPath?: string;
   onProgress?: (message: string) => void;
 }

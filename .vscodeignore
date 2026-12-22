@@ -17,3 +17,15 @@ media/source/**
 tsconfig.json
 *.vsix
 node_modules/acorn/bin/**
+node_modules/acorn/dist/*.ts
+node_modules/acorn/dist/*.mts
+node_modules/acorn/dist/*.mjs
+node_modules/acorn/dist/bin.js
+node_modules/acorn/*.md
+dist/**/*.map
+dist/src/cli/check-residual.js
+dist/src/cli/sync-translations.js
+dist/src/cli/verify.js
+dist/src/cli/compare-translations.js
+media/**
+!media/icon.png

@@ -4,6 +4,8 @@ import { getStatus, latestReportPath, saveStatusReport, showLatestReport } from 
 import { confirmApply, confirmRestore, offerReload, outputChannel, reloadPages, writeReport, writeStatus, showStatus, withPatchProgress } from "./ui";
 import { configuration, runtimeOptions } from "./configuration";
 import { rememberRestored, runManualPatch } from "./automation";
+import { showResiduals } from "./residuals";
+import { checkUpdates, resetCatalog, showChangelog } from "./updates";
 import { refreshPatchStatus, setPatchStatusError, setPatchStatusWorking } from "./status-bar";
 
 async function handleError(error: unknown): Promise<void> {
@@ -39,6 +41,12 @@ export function registerCommands(context: vscode.ExtensionContext): void {
       }
     }));
   };
+
+  register("claudeCodeZhCnPatch.scan", () => showResiduals(true));
+  register("claudeCodeZhCnPatch.residuals", () => showResiduals(false));
+  register("claudeCodeZhCnPatch.changelog", () => showChangelog(context));
+  register("claudeCodeZhCnPatch.update", () => checkUpdates(context, false));
+  register("claudeCodeZhCnPatch.resetCatalog", () => resetCatalog(context));
 
   register("claudeCodeZhCnPatch.refresh", async () => {
     const options = runtimeOptions();

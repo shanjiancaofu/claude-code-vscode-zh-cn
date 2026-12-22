@@ -51,6 +51,8 @@ CLI 入口在 `src/cli/`，VS Code 入口在 `src/extension.ts`。补丁、备�
 
 ## 开发流程
 
+要单独发布简体中文固定文案，在 `translations/zh-CN.json` 修改 `ui` 并递增 `meta.version`（三段数字）。可用 `meta.minExtensionVersion` 限定最低兼容版本。在线更新从本仓库 `main` 分支读取。自动更新默认关闭，手动检查或开启自动更新后才会下载。打包会检查 PNG 图标为 128 至 1024 像素的正方形。
+
 运行 `npm run verify` 可在内存中模拟汉化本机检测到的各个 Claude Code 版本，检查脚本语法、翻译前后的 AST 结构、逻辑字符串、IPC 标识符集合及清单 JSON。可重复指定目录，例如 `npm run verify -- --target <旧版本目录> --target <新版本目录>`。对比完整版本时请使用原始文件或校验通过的备份。
 
 ```bash

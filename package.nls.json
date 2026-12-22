@@ -1,4 +1,11 @@
 {
+  "command.scan": "Scan for Untranslated UI",
+  "command.residuals": "List and Locate Untranslated UI",
+  "command.changelog": "View Changelog",
+  "command.update": "Check Extension and Simplified Chinese Updates",
+  "command.resetCatalog": "Restore Bundled Translations",
+  "settings.autoUpdateTranslations": "Check this project's GitHub repository every six hours and apply compatible Simplified Chinese text updates.",
+  "settings.showChangelogOnUpdate": "Offer to show the changelog after an extension upgrade.",
   "command.refresh": "Apply Simplified Chinese and Refresh Webviews",
   "settings.showStatusBar": "Show the Claude translation menu in the status bar.",
   "settings.autoReloadWebviews": "Refresh all VS Code webviews when automatic patching changes the Claude Code webview.",

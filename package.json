@@ -54,6 +54,11 @@
   ],
   "contributes": {
     "commands": [
+      { "command": "claudeCodeZhCnPatch.scan", "category": "%extension.category%", "title": "%command.scan%" },
+      { "command": "claudeCodeZhCnPatch.residuals", "category": "%extension.category%", "title": "%command.residuals%" },
+      { "command": "claudeCodeZhCnPatch.changelog", "category": "%extension.category%", "title": "%command.changelog%" },
+      { "command": "claudeCodeZhCnPatch.update", "category": "%extension.category%", "title": "%command.update%" },
+      { "command": "claudeCodeZhCnPatch.resetCatalog", "category": "%extension.category%", "title": "%command.resetCatalog%" },
       {
         "command": "claudeCodeZhCnPatch.refresh",
         "title": "%command.refresh%",
@@ -115,6 +120,12 @@
     "configuration": {
       "title": "%extension.category%",
       "properties": {
+        "claudeCodeZhCnPatch.autoUpdateTranslations": {
+          "type": "boolean", "default": false, "scope": "machine", "description": "%settings.autoUpdateTranslations%"
+        },
+        "claudeCodeZhCnPatch.showChangelogOnUpdate": {
+          "type": "boolean", "default": true, "description": "%settings.showChangelogOnUpdate%"
+        },
         "claudeCodeZhCnPatch.customClaudeCodePath": {
           "type": "string",
           "default": "",
@@ -240,7 +251,7 @@
     }
   },
   "scripts": {
-    "vscode:prepublish": "npm run compile",
+    "vscode:prepublish": "node scripts/check-icon.cjs && npm run compile",
     "compile": "tsc -p ./",
     "watch": "tsc -watch -p ./",
     "apply": "tsx src/cli/index.ts apply",

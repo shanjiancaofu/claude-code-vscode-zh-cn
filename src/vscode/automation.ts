@@ -15,6 +15,10 @@ let lastReportedError: string | undefined;
 let manualBusy = false;
 const pauseKey = "claudeCodeZhCnPatch.restored";
 
+export function isRestored(context: vscode.ExtensionContext): boolean {
+  return context.globalState.get<boolean>(pauseKey, false);
+}
+
 export async function rememberRestored(context: vscode.ExtensionContext, restored: boolean): Promise<void> {
   await context.globalState.update(pauseKey, restored ? true : undefined);
 }
