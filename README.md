@@ -6,14 +6,14 @@
 [![CI](https://github.com/shanjiancaofu/claude-code-vscode-zh-cn/actions/workflows/ci.yml/badge.svg)](https://github.com/shanjiancaofu/claude-code-vscode-zh-cn/actions/workflows/ci.yml)
 [![VS Code Marketplace](https://img.shields.io/visual-studio-marketplace/v/shanjiancaofu.claude-code-zh-cn-patch-helper?label=VS%20Code%20Marketplace)](https://marketplace.visualstudio.com/items?itemName=shanjiancaofu.claude-code-zh-cn-patch-helper)
 
-为官方 Claude Code VS Code 扩展提供简体中文界面，支持自动汉化、补丁预览、校验备份和恢复。仓库中的 `0.3.1` 翻译表以 Claude Code `2.1.353` 为基准。
+为官方 Claude Code VS Code 扩展提供简体中文界面，支持自动汉化、补丁预览、校验备份和恢复。`1.0.1` 的翻译表以 Claude Code `2.1.353` 为基准。
 
 ## 安装与首次使用
 
 1. 在 VS Code 扩展面板安装官方 **Claude Code for VS Code**（`Anthropic.claude-code`）。本汉化包要求 VS Code 1.98 或更高版本。
 2. 搜索 **Claude Code zh-CN（中文汉化包）**，核对发布者是 `shanjiancaofu` 后安装。[VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=shanjiancaofu.claude-code-zh-cn-patch-helper)
 3. VS Code 启动或 Claude Code 更新后会自动补齐汉化。自 `0.3.1` 起，页面有改动时默认刷新所有 Webview。命令、设置等仍显示英文时，可点「重载窗口」。在设置中关闭 `claudeCodeZhCnPatch.autoReloadWebviews` 可改为手动刷新。
-4. 需要手动操作时，`0.3.0` 可点状态栏「Claude 汉化」→「应用汉化」，或在命令面板搜索 `Claude Code 汉化: 应用汉化`。英文界面及旧版可搜索 `Claude Code Zh-CN Patch: Apply Patch`。核对目标目录和替换数量，确认后重新加载窗口。
+4. 需要手动预览时，点状态栏「Claude 汉化」→「应用汉化」，或在命令面板搜索 `Claude Code 汉化: 应用汉化`。核对目标目录和替换数量后确认。
 
 命令行安装方式：
 
@@ -30,6 +30,13 @@ code --install-extension shanjiancaofu.claude-code-zh-cn-patch-helper
 [应用补丁演示（旧版界面）](./media/apply-patch.gif)
 
 ## 日常使用
+
+启用更新后自动汉化时，扩展会尝试提前处理 VS Code 已登记、等待启用的新版 Claude Code。检测到已打开的 Claude 会话标签页时，会跳过全局页面刷新，建议保存草稿后再重载窗口。
+
+启用备份后，修改主程序的下一次启动会检查 Claude Code 能否激活。若激活失败且文件校验通过，工具会恢复原始主程序，并暂停该安装版本的主程序自动汉化。排除问题后，手动执行「应用汉化」即可重试。
+
+- **页面仍是英文**：点击 Claude 侧边栏或编辑器标签页标题栏的地球图标，补齐翻译并刷新所有 Webview。已汉化时也可以直接刷新。若只想隐藏状态栏入口，可关闭 `claudeCodeZhCnPatch.showStatusBar`。
+- **暂时用回英文**：从状态栏选择「恢复原版」，扩展会记住这一选择，启动和更新时暂停自动汉化。手动应用汉化或点击地球图标即可恢复。
 
 - **修改或删除翻译规则**：选择「重新应用规则」，从首次可信备份重建补丁，清除已删除规则留下的旧译文。
 - **查看问题**：在状态栏菜单选择「查看状态」或「查看报告」。自动操作失败时，通知也会提供日志或设置入口。找不到可替换文案时，先检查目标路径和 Claude Code 版本。
@@ -66,4 +73,4 @@ npm run apply
 
 Install the official Claude Code extension and then **Claude Code zh-CN（中文汉化包）** from the [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=shanjiancaofu.claude-code-zh-cn-patch-helper). Automatic patching is enabled at startup and after Claude Code updates. Reload VS Code when prompted.
 
-In `0.3.0`, click **Claude 汉化** in the status bar to open the patch menu. On earlier releases, use `Claude Code Zh-CN Patch: Apply Patch` from the Command Palette. Run `Claude Code Zh-CN Patch: Restore Before Uninstall` to undo the patch before uninstalling the helper.
+Click **Claude 汉化** in the status bar to open the patch menu. The globe in the Claude title bar applies Simplified Chinese and refreshes all webviews. Run `Claude Code Zh-CN Patch: Restore Before Uninstall` to undo the patch before uninstalling the helper.

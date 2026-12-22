@@ -1,14 +1,22 @@
 name: Release
 
 on:
+  workflow_dispatch:
   push:
     tags: ["v[0-9]*.[0-9]*.[0-9]*", "[0-9]*.[0-9]*.[0-9]*"]
 
 permissions:
-  contents: write
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   release:
+    if: startsWith(github.ref, 'refs/tags/')
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -41,10 +49,62 @@ jobs:
           fi
       - run: npm ci
       - run: npm run check
-      - run: npm run package
-      - name: Create checksums
-        run: sha256sum *.vsix > SHA256SUMS
-      - name: Create GitHub Release
+      - name: Reuse a complete release or build the tagged version
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" *.vsix SHA256SUMS --verify-tag --notes-file release-notes.md --title "$GITHUB_REF_NAME"
+        run: |
+          set -euo pipefail
+          tag="$GITHUB_REF_NAME"
+          vsix="claude-code-zh-cn-patch-helper-${tag#v}.vsix"
+          if gh release view "$tag" --json assets --jq '.assets[].name' > "$RUNNER_TEMP/assets" &&
+             grep -Fxq "$vsix" "$RUNNER_TEMP/assets" && grep -Fxq SHA256SUMS "$RUNNER_TEMP/assets"; then
+            gh release download "$tag" --pattern "$vsix" --pattern SHA256SUMS
+            sha256sum "$vsix" | cmp - SHA256SUMS
+            echo "REUSE_VSIX=true" >> "$GITHUB_ENV"
+          else
+            npm run package
+            sha256sum "$vsix" > SHA256SUMS
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-vsix
+          overwrite: true
+          if-no-files-found: error
+          path: |
+            *.vsix
+            SHA256SUMS
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="$GITHUB_REF_NAME"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release edit "$tag" --notes-file release-notes.md
+            if [[ "${REUSE_VSIX:-false}" != true ]]; then
+              gh release upload "$tag" *.vsix SHA256SUMS --clobber
+            fi
+          else
+            gh release create "$tag" *.vsix SHA256SUMS --verify-tag --notes-file release-notes.md --title "$tag"
+          fi
+
+  marketplace:
+    needs: release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-vsix
+      - name: Publish verified VSIX with Marketplace Trusted Publishing
+        run: |
+          set -euo pipefail
+          sha256sum --check SHA256SUMS
+          vsix="claude-code-zh-cn-patch-helper-${GITHUB_REF_NAME#v}.vsix"
+          test -f "$vsix"
+          npx --yes @vscode/vsce@4.1.1 publish --oidc --skip-duplicate --packagePath "$vsix"

@@ -1,7 +1,7 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import { TOOL_VERSION, TARGET_EXTENSION_ID, PATCH_FILES } from "./constants";
-import { sha256, sha256File, backupRoot, safeBackupName, timestampId, ensureDirectory, pathExists, readJson, writeJson } from "../utils/storage";
+import { sha256, sha256File, backupRoot, safeBackupName, timestampId, ensureDirectory, pathExists, readJson, writeJson, writeFileAtomic } from "../utils/storage";
 import { BackupFileEntry, BackupManifest, TargetExtensionInfo } from "./types";
 import type { ScannedFile } from "./scanner";
 
@@ -48,6 +48,41 @@ export async function createBackup(target: TargetExtensionInfo, files: ScannedFi
 
 export async function finalizeBackup(backup: BackupHandle): Promise<void> {
   await writeJson(path.join(backup.directory, "manifest.json"), backup.manifest);
+}
+
+export async function verifyPendingHost(target: TargetExtensionInfo, activate: () => PromiseLike<unknown>): Promise<boolean> {
+  const backup = await findLatestBackup(target);
+  if (!backup || !backup.manifest.hostCheck) return true;
+  const entry = backup.manifest.files.find(file => file.relativePath === "extension.js");
+  const live = path.join(target.path, "extension.js");
+  if (!entry || entry.backupPath !== path.join("files", "extension.js")) throw new Error("主程序备份记录无效。");
+  const current = await sha256File(live);
+  if (current === entry.sha256Before) {
+    if (backup.manifest.hostCheck === "failed") return true;
+    delete backup.manifest.hostCheck;
+    await finalizeBackup(backup);
+    return true;
+  }
+  if (current !== entry.sha256After) throw new Error("主程序已被外部修改，已暂停自动处理。");
+  if (backup.manifest.hostCheck === "pending") {
+    try {
+      await activate();
+    } catch {
+      backup.manifest.hostCheck = "failed";
+      await finalizeBackup(backup);
+    }
+  }
+  if (backup.manifest.hostCheck === "failed") {
+    const original = await fs.readFile(path.join(backup.directory, entry.backupPath));
+    if (sha256(original) !== entry.sha256Before || await sha256File(live) !== current) {
+      throw new Error("主程序激活失败，文件校验异常，已停止恢复。");
+    }
+    await writeFileAtomic(live, original);
+    return false;
+  }
+  delete backup.manifest.hostCheck;
+  await finalizeBackup(backup);
+  return true;
 }
 
 export async function discardBackup(backup: BackupHandle): Promise<void> {

@@ -88,3 +88,5 @@ npm run package
 公开素材放在 `media/`，原始截图和视频放在 Git 忽略的 `media/source/`。演示请使用空白示例项目，裁掉账户信息、Token、私有代码、仓库地址和本地路径。Marketplace 图标使用至少 128×128 像素的方形图片。GIF 建议宽 1000–1200 像素、10–15 FPS，并尽量控制在 10 MB 以内。
 
 发布标签可用 `v0.3.0` 或 `0.3.0`。同一版本选一个标签即可。版本号须与 `package.json` 相同，且 `CHANGELOG.md` 中应有对应的二级标题。GitHub Release 会使用该章节作为发布说明。
+
+首次发布前，在 Marketplace 发布者 `shanjiancaofu` 的 Trusted Publishing 页面创建策略。Repository owner 填 `shanjiancaofu`，Repository 填 `claude-code-vscode-zh-cn`，Workflow 填 `release.yml`，Environment 留空。标签工作流先上传 GitHub Release，再校验同一份 VSIX 并通过 OIDC 发布到 Marketplace。若只有商店发布失败，配置好策略后在 Actions 中重跑失败作业即可。重跑整个流程时会复用校验通过的已有附件，缺失时重新构建，校验失败时停止。商店中已存在的版本会跳过。

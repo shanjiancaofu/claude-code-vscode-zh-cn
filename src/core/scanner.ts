@@ -26,7 +26,8 @@ export async function scanTarget(
   pack: TranslationPack,
   options: TranslationPipelineOptions = {},
   onFile?: (relativePath: string) => void,
-  onProgress?: (message: string) => void
+  onProgress?: (message: string) => void,
+  automatic = false
 ): Promise<ScannedFile[]> {
   const results: ScannedFile[] = [];
   const backup = await findLatestBackup(target);
@@ -37,7 +38,8 @@ export async function scanTarget(
     const originalContent = await fs.readFile(absolutePath);
     const sha256Before = sha256(originalContent);
     const entry = backup?.manifest.files.find(file => file.relativePath === relativePath);
-    if (sameRules && entry?.sha256After === sha256Before && entry.sha256After !== entry.sha256Before) {
+    const hostDisabled = automatic && relativePath === "extension.js" && backup?.manifest.hostCheck === "failed";
+    if (hostDisabled || (sameRules && entry?.sha256After === sha256Before && entry.sha256After !== entry.sha256Before)) {
       results.push({ relativePath, absolutePath, originalContent, patchedContent: originalContent,
         replacementCount: 0, sha256Before, sha256After: sha256Before });
       continue;

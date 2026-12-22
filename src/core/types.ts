@@ -5,6 +5,8 @@ export interface RuntimeOptions {
   mode: RuntimeMode;
   dryRun?: boolean;
   createBackup?: boolean;
+  automatic?: boolean;
+  beforeWrite?: () => Promise<void>;
   targetPath?: string;
   preTranslationRules?: TranslationRule[];
   postTranslationRules?: TranslationRule[];
@@ -95,6 +97,7 @@ export interface BackupFileEntry extends PatchFileResult {
 }
 
 export interface BackupManifest {
+  hostCheck?: "pending" | "failed";
   rulesHash?: string;
   toolVersion: string;
   targetExtension: string;

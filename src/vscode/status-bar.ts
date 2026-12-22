@@ -1,6 +1,7 @@
 import * as vscode from "vscode";
 import { getStatus } from "../core/report";
-import { runtimeOptions } from "./configuration";
+import { configuration, runtimeOptions } from "./configuration";
+import { hasClaudeTabs, reloadPages } from "./ui";
 
 let item: vscode.StatusBarItem | undefined;
 
@@ -57,7 +58,11 @@ export async function refreshPatchStatus(): Promise<void> {
 export function registerStatusBar(context: vscode.ExtensionContext): void {
   item = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Right, 100);
   item.command = "claudeCodeZhCnPatch.menu";
-  item.show();
+  const updateVisibility = () => {
+    if (configuration().get<boolean>("showStatusBar", true)) item?.show();
+    else item?.hide();
+  };
+  updateVisibility();
   context.subscriptions.push(item, { dispose: () => { item = undefined; } });
   context.subscriptions.push(vscode.commands.registerCommand("claudeCodeZhCnPatch.menu", async () => {
     const choice = await vscode.window.showQuickPick([
@@ -67,12 +72,15 @@ export function registerStatusBar(context: vscode.ExtensionContext): void {
       { label: "$(output) 查看报告", command: "claudeCodeZhCnPatch.report" },
       { label: "$(discard) 恢复原版", command: "claudeCodeZhCnPatch.restore" },
       { label: "$(gear) 打开设置", command: "claudeCodeZhCnPatch.openSettings" },
-      { label: "$(refresh) 刷新所有页面", description: "刷新所有 Webview，包括 Claude Code", command: "workbench.action.webview.reloadWebviewAction" },
+      ...hasClaudeTabs() ? [] : [{ label: "$(refresh) 刷新所有页面", description: "刷新所有 Webview，包括 Claude Code", command: "refreshPages" }],
       { label: "$(window) 重载窗口", command: "workbench.action.reloadWindow" }
     ], { placeHolder: "Claude Code 汉化操作" });
-    if (choice) await vscode.commands.executeCommand(choice.command);
+    if (choice?.command === "refreshPages") {
+      if (!(await reloadPages())) await vscode.window.showInformationMessage("请保存草稿后重载窗口。");
+    } else if (choice) await vscode.commands.executeCommand(choice.command);
   }));
   context.subscriptions.push(vscode.workspace.onDidChangeConfiguration(event => {
+    if (event.affectsConfiguration("claudeCodeZhCnPatch.showStatusBar")) updateVisibility();
     if (event.affectsConfiguration("claudeCodeZhCnPatch.preTranslationRules") ||
         event.affectsConfiguration("claudeCodeZhCnPatch.postTranslationRules")) {
       setPatchStatusPending("翻译规则已更改，请点击并执行“重新应用规则”");

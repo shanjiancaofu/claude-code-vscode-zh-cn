@@ -1,7 +1,7 @@
 import { promises as fs } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { TARGET_DIRECTORY_PREFIX } from "./constants";
+import { PATCH_FILES, TARGET_DIRECTORY_PREFIX, TARGET_EXTENSION_ID } from "./constants";
 import { TargetExtensionInfo } from "./types";
 import { pathExists, readJson } from "../utils/storage";
 
@@ -106,4 +106,25 @@ export async function detectLatestExtension(customPath?: string, version?: strin
     throw new Error("未检测到 Claude Code VS Code 扩展。请先安装官方扩展，或使用 --target 指定目录。");
   }
   return found[0];
+}
+
+export async function detectStagedExtension(currentPath: string, version: string): Promise<TargetExtensionInfo | undefined> {
+  const parent = await fs.realpath(path.dirname(currentPath));
+  const registry = await readJson<unknown>(path.join(parent, "extensions.json"));
+  if (!Array.isArray(registry)) return;
+  let newest: TargetExtensionInfo | undefined;
+  for (const entry of registry) {
+    const folder = entry?.relativeLocation;
+    if (typeof entry?.identifier?.id !== "string" || entry.identifier.id.toLowerCase() !== TARGET_EXTENSION_ID ||
+        typeof folder !== "string" || !folder.startsWith(TARGET_DIRECTORY_PREFIX) || path.basename(folder) !== folder ||
+        typeof entry.version !== "string" || !/^\d+\.\d+\.\d+$/.test(entry.version) ||
+        compareVersions(entry.version, newest?.version ?? version) <= 0) continue;
+    const directory = path.join(parent, folder);
+    const target = await inspectExtension(directory);
+    if (!target || target.version !== entry.version) continue;
+    const files = PATCH_FILES.map(file => path.join(directory, file));
+    const actual = await Promise.all(files.map(file => fs.realpath(file)));
+    if (files.every((file, i) => file === actual[i])) newest = target;
+  }
+  return newest;
 }

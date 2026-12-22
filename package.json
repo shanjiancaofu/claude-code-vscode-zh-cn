@@ -2,7 +2,7 @@
   "name": "claude-code-zh-cn-patch-helper",
   "displayName": "Claude Code zh-CN（中文汉化包）",
   "description": "Unofficial zh-CN UI patch helper for the Claude Code VS Code extension.",
-  "version": "0.3.1",
+  "version": "1.0.1",
   "publisher": "shanjiancaofu",
   "icon": "media/icon.png",
   "galleryBanner": {
@@ -55,6 +55,12 @@
   "contributes": {
     "commands": [
       {
+        "command": "claudeCodeZhCnPatch.refresh",
+        "title": "%command.refresh%",
+        "category": "%extension.category%",
+        "icon": "$(globe)"
+      },
+      {
         "command": "claudeCodeZhCnPatch.apply",
         "title": "%command.apply%",
         "category": "%extension.category%"
@@ -90,6 +96,22 @@
         "category": "%extension.category%"
       }
     ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "claudeCodeZhCnPatch.refresh",
+          "when": "view == claudeVSCodeSidebar || view == claudeVSCodeSidebarSecondary || view == claudeVSCodeSessionsList",
+          "group": "navigation@99"
+        }
+      ],
+      "editor/title": [
+        {
+          "command": "claudeCodeZhCnPatch.refresh",
+          "when": "activeWebviewPanelId == claudeVSCodePanel",
+          "group": "navigation@99"
+        }
+      ]
+    },
     "configuration": {
       "title": "%extension.category%",
       "properties": {
@@ -118,6 +140,11 @@
           "type": "boolean",
           "default": true,
           "description": "%settings.autoReloadWebviews%"
+        },
+        "claudeCodeZhCnPatch.showStatusBar": {
+          "type": "boolean",
+          "default": true,
+          "description": "%settings.showStatusBar%"
         },
         "claudeCodeZhCnPatch.autoApplyOnStartup": {
           "type": "boolean",

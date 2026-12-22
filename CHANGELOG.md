@@ -1,5 +1,23 @@
 # 更新日志 / Changelog
 
+## 1.0.1 - 2026-12-22
+
+### 中文
+
+- 提前汉化等待启用的新版 Claude Code，检测到会话标签页时跳过全局刷新。
+- 为有备份的主程序补丁添加启动检查、激活失败回滚和失败版本记忆。
+- 支持重跑 GitHub Release 并通过 OIDC 发布同一份 VSIX 到 Marketplace。
+
+- 在 Claude 侧边栏和编辑器标题栏加入地球按钮，可补齐简体中文并刷新所有 Webview。状态栏入口支持隐藏。
+- 从 VS Code 恢复英文后暂停自动汉化，直到用户手动应用。
+- 参考 [LaiYueJi/claude-code-zh](https://github.com/LaiYueJi/claude-code-zh/tree/900c26b48d610e3bf6f5ca6d72f0c70cc4c75593)，补充 338 条 Webview 和 77 条扩展宿主简体中文映射，覆盖文件夹信任、会话、登录和插件提示。
+
+### English
+
+- Added a Claude title bar action to apply Simplified Chinese and refresh webviews, plus an optional status bar menu.
+- Restoring English in VS Code pauses automatic patching until the next manual application.
+- Added Simplified Chinese translations for Webview text and native VS Code notifications.
+
 ## 0.3.1 - 2026-12-22
 
 - 补丁写入前按语法树筛选字符串修改，保护判断条件、协议字段和常量。清单翻译限制在展示字段。修正网页搜索次数模板的插值。

@@ -17,7 +17,16 @@ export async function applyPatch(options: RuntimeOptions): Promise<PatchReport> 
     preRules: options.preTranslationRules,
     postRules: options.postTranslationRules
   };
-  const scanned = await scanTarget(target, pack, pipeline, file => options.onProgress?.(`扫描并翻译 ${file}`), options.onProgress);
+  const scanned = await scanTarget(target, pack, pipeline, file => options.onProgress?.(`扫描并翻译 ${file}`), options.onProgress, options.automatic);
+  const latestBackup = await findLatestBackup(target);
+  if (options.automatic && latestBackup?.manifest.hostCheck === "failed") {
+    const host = scanned.find(file => file.relativePath === "extension.js");
+    if (host) {
+      host.replacementCount = 0;
+      host.sha256After = host.sha256Before;
+      host.patchedContent = host.originalContent;
+    }
+  }
   const files = scanned.map(({ originalContent: _original, patchedContent: _patched, ...file }) => file);
   const warnings: string[] = [];
   if (target.version !== pack.testedExtensionVersion) {
@@ -61,10 +70,13 @@ export async function applyPatch(options: RuntimeOptions): Promise<PatchReport> 
     return report;
   }
   options.onProgress?.("校验并备份原始文件");
-  const latestBackup = await findLatestBackup(target);
   const reuseBackup = latestBackup ? await isBackupCompatible(latestBackup, target) : false;
   if (latestBackup && !reuseBackup) {
     throw new Error("检测到插件文件在补丁之外被修改。为保护原始备份，请先恢复或重新安装 Claude Code 后再应用补丁。");
+  }
+  await options.beforeWrite?.();
+  for (const file of changed) {
+    if (await sha256File(file.absolutePath) !== file.sha256Before) throw new Error("扫描期间文件发生变化，请稍后重试。");
   }
   const backup = reuseBackup && latestBackup ? latestBackup : await createBackup(target, changed);
   const previousManifest = reuseBackup ? structuredClone(backup.manifest) : undefined;
@@ -74,6 +86,10 @@ export async function applyPatch(options: RuntimeOptions): Promise<PatchReport> 
     if (reuseBackup) {
       addedBackupPaths = await extendBackup(backup, changed);
       warnings.push("已沿用首次应用补丁时的原始备份，可完整恢复英文原文件。");
+    }
+    if (changed.some(file => file.relativePath === "extension.js")) {
+      backup.manifest.hostCheck = "pending";
+      await finalizeBackup(backup);
     }
     for (const file of changed) {
       options.onProgress?.(`写入 ${file.relativePath}`);

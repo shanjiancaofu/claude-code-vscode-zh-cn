@@ -1,9 +1,9 @@
 import * as vscode from "vscode";
 import { applyPatch, reapplyPatch, restoreOriginalFiles } from "../core/patcher";
 import { getStatus, latestReportPath, saveStatusReport, showLatestReport } from "../core/report";
-import { confirmApply, confirmRestore, offerReload, outputChannel, writeReport, writeStatus, showStatus, withPatchProgress } from "./ui";
+import { confirmApply, confirmRestore, offerReload, outputChannel, reloadPages, writeReport, writeStatus, showStatus, withPatchProgress } from "./ui";
 import { configuration, runtimeOptions } from "./configuration";
-import { runManualPatch } from "./automation";
+import { rememberRestored, runManualPatch } from "./automation";
 import { refreshPatchStatus, setPatchStatusError, setPatchStatusWorking } from "./status-bar";
 
 async function handleError(error: unknown): Promise<void> {
@@ -31,7 +31,7 @@ export function registerCommands(context: vscode.ExtensionContext): void {
   const register = (name: string, callback: () => Promise<void>) => {
     context.subscriptions.push(vscode.commands.registerCommand(name, async () => {
       try {
-        if (["apply", "reapply", "restore", "restoreBeforeUninstall"].includes(name.split(".").pop()!)) {
+        if (["apply", "refresh", "reapply", "restore", "restoreBeforeUninstall"].includes(name.split(".").pop()!)) {
           await runManualPatch(callback);
         } else await callback();
       } catch (error) {
@@ -40,17 +40,34 @@ export function registerCommands(context: vscode.ExtensionContext): void {
     }));
   };
 
+  register("claudeCodeZhCnPatch.refresh", async () => {
+    const options = runtimeOptions();
+    if (options.createBackup === false) {
+      const preview = await applyPatch({ ...options, dryRun: true });
+      if (preview.availableReplacements && !(await confirmApply(preview, true, false))) return;
+    }
+    const report = await withPatchProgress("补齐简体中文", onProgress => applyPatch({ ...options, onProgress }));
+    writeReport(report);
+    await rememberRestored(context, false);
+    if (!(await reloadPages())) await offerReload("补丁检查完成，可重载窗口使汉化生效。", showReportCommand);
+    await refreshPatchStatus();
+  });
+
   register("claudeCodeZhCnPatch.apply", async () => {
     const options = runtimeOptions();
     const preview = await withPatchProgress("预览 Claude Code 汉化", onProgress =>
       applyPatch({ ...options, dryRun: true, onProgress }));
     writeReport(preview);
     if (!preview.availableReplacements) {
+      if (preview.files.every(file => file.sha256Before === file.sha256After) && (await getStatus(options)).patched) {
+        await rememberRestored(context, false);
+      }
       await vscode.window.showInformationMessage("没有可应用的中文文案。补丁可能已应用，或当前 Claude Code 版本不兼容。");
       return;
     }
     if (!(await confirmApply(preview, configuration().get<boolean>("dryRunBeforeApply", true), options.createBackup))) return;
     const report = await withPatchProgress("应用 Claude Code 汉化", onProgress => applyPatch({ ...options, onProgress }));
+    await rememberRestored(context, false);
     writeReport(report);
     if (!report.availableReplacements) {
       await refreshPatchStatus();
@@ -65,16 +82,18 @@ export function registerCommands(context: vscode.ExtensionContext): void {
     const status = await getStatus(runtimeOptions());
     if (!(await confirmRestore(status.target.path))) return;
     const report = await restoreOriginalFiles({ mode: "vscode", targetPath: status.target.path });
+    await rememberRestored(context, true);
     writeReport(report);
     if (configuration().get<boolean>("showReportAfterPatch", true)) outputChannel().show(true);
     await refreshPatchStatus();
-    await offerReload("已恢复 Claude Code 原始文件。建议重新加载 VS Code 窗口。", showReportCommand);
+    await offerReload("已恢复英文并暂停自动汉化。手动应用汉化即可恢复自动检查。", showReportCommand);
   });
 
   register("claudeCodeZhCnPatch.restoreBeforeUninstall", async () => {
     const status = await getStatus(runtimeOptions());
     if (!(await confirmRestore(status.target.path))) return;
     const report = await restoreOriginalFiles({ mode: "vscode", targetPath: status.target.path });
+    await rememberRestored(context, true);
     writeReport(report);
     await refreshPatchStatus();
     await vscode.window.showInformationMessage("原始文件已恢复，现在可以安全卸载本工具。", "打开扩展面板").then(async choice => {
@@ -98,6 +117,7 @@ export function registerCommands(context: vscode.ExtensionContext): void {
     setPatchStatusWorking("正在从可信备份重新生成中文补丁");
     const report = await withPatchProgress("重新应用 Claude Code 汉化", onProgress =>
       reapplyPatch({ ...runtimeOptions(), onProgress }));
+    await rememberRestored(context, false);
     writeReport(report);
     if (!report.availableReplacements) {
       await vscode.window.showInformationMessage("当前翻译规则均已应用，无需重复修改。");

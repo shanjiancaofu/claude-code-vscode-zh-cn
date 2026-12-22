@@ -65,7 +65,13 @@ export async function confirmRestore(targetPath: string): Promise<boolean> {
   return choice === "恢复";
 }
 
+export function hasClaudeTabs(): boolean {
+  return vscode.window.tabGroups.all.some(group => group.tabs.some(tab =>
+    tab.input instanceof vscode.TabInputWebview && /(?:^|-)claudeVSCodePanel$/i.test(tab.input.viewType)));
+}
+
 export async function reloadPages(): Promise<boolean> {
+  if (hasClaudeTabs()) return false;
   try {
     await vscode.commands.executeCommand("workbench.action.webview.reloadWebviewAction");
     return true;
@@ -76,7 +82,9 @@ export async function reloadPages(): Promise<boolean> {
 }
 
 export async function offerReload(message: string, showReport: () => Promise<void>): Promise<void> {
-  const choice = await vscode.window.showInformationMessage(message, "刷新所有页面", "重载窗口", "查看报告");
+  const choice = hasClaudeTabs()
+    ? await vscode.window.showInformationMessage(message + " Claude 会话标签页已打开，请保存草稿后重载窗口。", "重载窗口", "查看报告")
+    : await vscode.window.showInformationMessage(message, "刷新所有页面", "重载窗口", "查看报告");
   if (choice === "刷新所有页面" && !(await reloadPages())) {
     await vscode.window.showWarningMessage("页面刷新失败，请从「Claude 汉化」菜单重载窗口。");
   }

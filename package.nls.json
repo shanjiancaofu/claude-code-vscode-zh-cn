@@ -1,4 +1,6 @@
 {
+  "command.refresh": "Apply Simplified Chinese and Refresh Webviews",
+  "settings.showStatusBar": "Show the Claude translation menu in the status bar.",
   "settings.autoReloadWebviews": "Refresh all VS Code webviews when automatic patching changes the Claude Code webview.",
   "extension.category": "Claude Code Zh-CN Patch",
   "command.apply": "Apply Patch",

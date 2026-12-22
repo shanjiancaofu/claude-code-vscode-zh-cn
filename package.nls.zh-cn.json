@@ -1,4 +1,6 @@
 {
+  "command.refresh": "补齐简体中文并刷新所有页面",
+  "settings.showStatusBar": "在状态栏显示 Claude 汉化菜单。",
   "settings.autoReloadWebviews": "自动汉化更新 Claude Code 页面后，刷新 VS Code 中所有 Webview。",
   "extension.category": "Claude Code 汉化",
   "command.apply": "应用汉化",
