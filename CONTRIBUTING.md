@@ -51,7 +51,9 @@ CLI 入口在 `src/cli/`，VS Code 入口在 `src/extension.ts`。补丁、备�
 
 ## 开发流程
 
-发布完整词库时修改 `translations/zh-CN.json`，递增三段数字的 `meta.version` 或更新 `meta.updatedAt`（带时区的 ISO 8601 时间）。用 `meta.minExtensionVersion` 限定最低兼容版本。运行 `npm run sign:catalog`，将词库与 `translations/zh-CN.json.sig` 一起提交到 `main`。CI 会检查签名。私钥保存在签名机器的 `~/.claude-code-zh-cn-patch/catalog-private.pem`，请安全备份，切勿提交。插件内置 `translations/catalog-public.pem`，更换公钥需要重新发布插件。
+每次发布插件功能更新，递增插件版本，同步修改锁文件、工具版本和更新日志。单独发布完整词库时，递增 `translations/zh-CN.json` 中的 `meta.version` 并更新 `meta.updatedAt`。只改日期无法通过签名和 CI 的版本检查。用 `meta.minExtensionVersion` 限定最低兼容版本。
+
+运行 `npm run sign:catalog`，将词库与 `translations/zh-CN.json.sig` 一起提交到 `main`。私钥保存在签名机器的 `~/.claude-code-zh-cn-patch/catalog-private.pem`，请安全备份，切勿提交。插件内置 `translations/catalog-public.pem`，更换公钥需要重新发布插件。
 
 运行 `npm run verify` 可在内存中模拟汉化本机检测到的各个 Claude Code 版本，检查脚本语法、翻译前后的 AST 结构、逻辑字符串、IPC 标识符集合及清单 JSON。可重复指定目录，例如 `npm run verify -- --target <旧版本目录> --target <新版本目录>`。对比完整版本时请使用原始文件或校验通过的备份。
 

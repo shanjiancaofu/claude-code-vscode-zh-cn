@@ -1,27 +1,44 @@
 # 更新日志 / Changelog
 
+## 1.2.1 - 2026-12-23
+
+### 中文
+
+- 完整简体中文词库支持在线热更新，覆盖 Webview、正则规则、动态模板、主程序通知和设置文案。
+- 启动时先使用内置词库与兼容缓存中较新的一份，再在后台检查更新。断网时继续使用本地词库，联网失败后约 5 分钟重试。
+- 下载后校验数字签名与最低兼容版本。写入前在隔离线程中模拟汉化，应用失败时回滚。可在状态栏菜单恢复内置词库。
+
+### English
+
+- Added signed updates for the complete Simplified Chinese catalog, including regular expressions, templates, host notifications and settings.
+- Start with the latest compatible local catalog, check for updates in the background and retry after network failures.
+- Preview changes in a worker before writing, roll back failed updates and allow switching back to the bundled catalog.
+
+## 1.1.1 - 2026-12-22
+
+- 新增纯离线模式。开启 `offlineOnly` 后只使用安装包内的 `translations/zh-CN.json`，停用联网检查。
+- Added a bundled-only mode that disables online checks.
+
+## 1.1.0 - 2026-12-22
+
+- 状态栏菜单新增漏翻扫描、候选列表和源码跳转，支持手动检查更新及查看更新日志。
+- 打包前检查图标尺寸，精简安装包中的演示素材、源码映射和开发工具。
+- Added untranslated text navigation, update checks, changelog notifications and icon validation. Reduced the VSIX size.
+
 ## 1.0.1 - 2026-12-22
 
 ### 中文
 
-- 默认从内置词库和兼容缓存中选择较新版本，后台联网更新，同版本按更新日期判断。断网时沿用本地词库并稍后重试。
-
-- 支持仅使用安装包内的 `translations/zh-CN.json`，可通过 `offlineOnly` 关闭本插件所有联网检查。
-
-- 状态栏菜单新增漏翻扫描、候选列表和源码位置跳转，支持手动检查更新及查看更新日志。
-- 支持完整简体中文词库在线更新、签名验证、模拟汉化、失败回滚和恢复内置词库。
-- 打包前检查图标尺寸，移除安装包中的演示素材、源码映射和开发工具。
-
 - 提前汉化等待启用的新版 Claude Code，检测到会话标签页时跳过全局刷新。
 - 为有备份的主程序补丁添加启动检查、激活失败回滚和失败版本记忆。
 - 支持重跑 GitHub Release 并通过 OIDC 发布同一份 VSIX 到 Marketplace。
-
 - 在 Claude 侧边栏和编辑器标题栏加入地球按钮，可补齐简体中文并刷新所有 Webview。状态栏入口支持隐藏。
 - 从 VS Code 恢复英文后暂停自动汉化，直到用户手动应用。
-- 参考 [LaiYueJi/claude-code-zh](https://github.com/LaiYueJi/claude-code-zh/tree/900c26b48d610e3bf6f5ca6d72f0c70cc4c75593)，补充 338 条 Webview 和 77 条扩展宿主简体中文映射，覆盖文件夹信任、会话、登录和插件提示。
+- 补充 338 条 Webview 和 77 条扩展宿主简体中文映射，覆盖文件夹信任、会话、登录和插件提示。
 
 ### English
 
+- Added background patching for staged updates, activation recovery and repeatable Marketplace publishing.
 - Added a Claude title bar action to apply Simplified Chinese and refresh webviews, plus an optional status bar menu.
 - Restoring English in VS Code pauses automatic patching until the next manual application.
 - Added Simplified Chinese translations for Webview text and native VS Code notifications.
@@ -30,7 +47,7 @@
 
 - 补丁写入前按语法树筛选字符串修改，保护判断条件、协议字段和常量。清单翻译限制在展示字段。修正网页搜索次数模板的插值。
 
-- 根据 [zstings/claude-code-zh-cn 2.1.6](https://github.com/zstings/claude-code-zh-cn/tree/3358198aef30122582c1d2e817ea2367927f0e9b) 更新至 Claude Code 2.1.353 的翻译，涵盖状态页、沙盒权限、语音和消息宽度设置。
+- 更新至 Claude Code 2.1.353 的翻译，涵盖状态页、沙盒权限、语音和消息宽度设置。
 - 自动汉化写入页面后刷新 Webview。状态栏菜单和手动操作通知也提供刷新入口。
 - 合并启动检查，避免手动和自动应用同时写入。规则与文件哈希匹配时跳过已处理的文件。
 - 新增本地安装的模拟汉化、脚本语法和 IPC 标识符检查。扩展图标缩至 512×512。
@@ -45,11 +62,11 @@
 
 ### 中文
 
-- 将翻译表同步至 Claude Code VS Code 2.1.346，来源为 [zstings/claude-code-zh-cn 2.1.2](https://github.com/zstings/claude-code-zh-cn/tree/f4c88abbd36a9ea3ea4661915f1e58b3be5036b6)。
+- 将翻译表同步至 Claude Code VS Code 2.1.346。
 - 合入 3,031 条 Webview 规则，覆盖会话列表时间、输出样式、记忆界面及新版提示。排除来源标记为跳过的规则。
 - 新增命令面板、新手引导等 package.json 显示文本映射，并更新设置描述、Markdown 说明和枚举值。
 - 按英文原文逐项翻译新版枚举说明，适应选项顺序变化。
-- 新增 Webview 漏翻检查，保留参考翻译表的 165 条跳过记录及原因。
+- 新增 Webview 漏翻检查，记录 165 条跳过规则及原因。
 - 新增 Webview 与设置文案候选的扫描和合并命令、状态栏快捷菜单及应用进度。
 - GitHub Release 从对应版本的更新日志读取发布说明。
 - 漏翻报告支持与上一版对比，加载词库时校验重复规则和无效正则。
@@ -63,11 +80,11 @@
 
 ### English
 
-- Synced the translation pack for Claude Code VS Code 2.1.346 using [zstings/claude-code-zh-cn 2.1.2](https://github.com/zstings/claude-code-zh-cn/tree/f4c88abbd36a9ea3ea4661915f1e58b3be5036b6).
+- Updated the translation pack for Claude Code VS Code 2.1.346.
 - Imported 3,031 Webview rules for surfaces including session timestamps, output styles, memory, and new prompts. Entries marked to skip were excluded.
 - Added structured package.json display text mappings for commands and onboarding, and refreshed setting descriptions and enum values.
 - New enum descriptions match the original English text so changes in option order do not affect the translation.
-- Added a Webview residual text scan and retained 165 upstream skip decisions with their reasons.
+- Added a Webview residual text scan and documented 165 skip decisions.
 - Added candidate discovery and merging for Webview and settings text, a status bar menu, and patch progress.
 - GitHub Release notes now come from the matching changelog section.
 - Added batched matching for large translation maps and IPC command-value protection for regex rules.
