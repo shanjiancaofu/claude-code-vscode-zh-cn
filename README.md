@@ -5,7 +5,7 @@
 [![CI](https://github.com/shanjiancaofu/claude-code-vscode-zh-cn/actions/workflows/ci.yml/badge.svg)](https://github.com/shanjiancaofu/claude-code-vscode-zh-cn/actions/workflows/ci.yml)
 [![VS Code Marketplace](https://img.shields.io/visual-studio-marketplace/v/shanjiancaofu.claude-code-zh-cn-patch-helper?label=VS%20Code%20Marketplace)](https://marketplace.visualstudio.com/items?itemName=shanjiancaofu.claude-code-zh-cn-patch-helper)
 
-为官方 Claude Code VS Code 扩展提供简体中文界面，支持自动汉化、补丁预览、校验备份和恢复。`1.0.1` 的翻译表以 Claude Code `2.1.353` 为基准。
+为官方 Claude Code VS Code 扩展提供简体中文界面，支持自动汉化、补丁预览、校验备份和恢复。`1.2.1` 支持完整词库在线热更新，翻译表以 Claude Code `2.1.353` 为基准。
 
 ## 安装与首次使用
 
