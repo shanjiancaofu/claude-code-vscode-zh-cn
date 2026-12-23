@@ -1,6 +1,17 @@
 import { parse, Node } from "acorn";
 
 type Tree = Node & Record<string, unknown>;
+// Only the two known label classifiers may change. Retain the English alternatives and capture.
+const dangerPatterns = new Map([
+  [String.raw`/^(Delete|Remove|Uninstall)\b/`, String.raw`/^(?:(Delete|Remove|Uninstall)\b|删除|移除|(?:为所有人)?卸载)/`],
+  [String.raw`/^(Clear|Confirm|Delete|Remove|Uninstall)\b/`, String.raw`/^(?:(Clear|Confirm|Delete|Remove|Uninstall)\b|清除|清空|确认|删除|移除|(?:为所有人)?卸载)/`]
+]);
+
+function selectorLabels(source: string): Set<string> {
+  const labels = new Set<string>();
+  for (const match of source.matchAll(/\[aria-label\s*=\s*\\?(['"])([^'"\\\]]+)\\?\1\]/gi)) labels.add(match[2]);
+  return labels;
+}
 const protocol = new Set(["type", "command", "method", "id", "event", "action", "kind", "role", "name", "key", "mode", "status", "code", "value", "model", "level", "language", "className"]);
 const logicCalls = new Set(["startsWith", "endsWith", "includes", "indexOf", "lastIndexOf", "split", "match", "search", "replace", "replaceAll", "test", "has", "get", "set", "require", "import", "sendRequest", "postMessage", "executeCommand", "registerCommand", "RegExp"]);
 
@@ -44,6 +55,7 @@ function tree(source: string, file: string): Node {
 // (including reordered template arguments) invalidates the whole enclosing literal.
 export function guardScript(file: string, source: string, candidate: string, repair = false): string {
   if (source === candidate) return source;
+  const labels = selectorLabels(source);
   const edits: Array<{ start: number; end: number; text: string }> = [];
   function compare(a: unknown, b: unknown, locked: boolean): boolean {
     if (a === b) return true;
@@ -58,9 +70,19 @@ export function guardScript(file: string, source: string, candidate: string, rep
     const left = a as Tree;
     const right = b as Tree;
     if (!left?.type || left.type !== right?.type) return false;
+    if (file === "webview/index.js" && left.type === "Literal" && left.regex) {
+      const expected = dangerPatterns.get(String(left.raw));
+      if (expected && right.regex && (right.raw === left.raw || right.raw === expected)) {
+        if (repair) edits.push({ start: left.start, end: left.end, text: expected });
+        else if (right.raw !== expected) throw new Error("危险操作按钮缺少中文匹配保护");
+        return true;
+      }
+    }
     if ((left.type === "Literal" && typeof left.value === "string" && typeof right.value === "string")
         || (left.type === "TemplateElement" && left.tail === right.tail)) {
       const text = candidate.slice(right.start, right.end);
+      const value = left.type === "TemplateElement" ? (left.value as { cooked: string }).cooked : left.value;
+      if (typeof value === "string" && (labels.has(value) || value.includes("[aria-label"))) locked = true;
       if (text !== source.slice(left.start, left.end)) {
         if (locked && !repair) throw new Error(`${file} 逻辑字符串发生变化，偏移 ${left.start}`);
         if (!locked) edits.push({ start: left.start, end: left.end, text });

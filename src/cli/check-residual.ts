@@ -21,7 +21,7 @@ function isEnglishCandidate(text: string): boolean {
   if (text.length < 3 || text.length > 300 || !/[a-z]/i.test(text)) return false;
   if (/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u.test(text)) return false;
   if (/^(?:https?:|data:|file:|blob:)|[;{}=<>]/i.test(text)) return false;
-  return /^[A-Z][a-z]{2,}$/.test(text) || /[A-Za-z]{2,}\s+[A-Za-z]{2,}/.test(text);
+  return /^[A-Z][a-z]{2,}$/.test(text) || /[A-Za-z]{2,}\s+(?:[aAI]\s+)?[A-Za-z]{2,}/.test(text);
 }
 
 export function collectResiduals(source: string, pack: TranslationPack, ipcValues: Set<string>) {
@@ -106,6 +106,9 @@ export function collectResiduals(source: string, pack: TranslationPack, ipcValue
     } else if (ts.isConditionalExpression(node)) {
       follow(node.whenTrue);
       follow(node.whenFalse);
+    } else if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.PlusToken) {
+      follow(node.left);
+      follow(node.right);
     } else if (ts.isArrayLiteralExpression(node)) {
       node.elements.forEach(follow);
     } else if (ts.isCallExpression(node)) {
@@ -119,16 +122,25 @@ export function collectResiduals(source: string, pack: TranslationPack, ipcValue
       }
     } else if (ts.isTemplateExpression(node)) {
       displayNodes.add(node.head);
-      node.templateSpans.forEach(span => displayNodes.add(span.literal));
+      node.templateSpans.forEach(span => {
+        displayNodes.add(span.literal);
+        follow(span.expression);
+      });
       const parts = [node.head, ...node.templateSpans.map(span => span.literal)];
       if (isEnglishCandidate(parts.map(part => part.text).join(" ").trim()) &&
-          node.templateSpans.every(span => /^(?:[\w$]+\.)*[\w$]+$/.test(span.expression.getText(tree)))) {
+          node.templateSpans.length <= 9 && node.getWidth(tree) <= 600) {
         const original = parts.map((part, index) => {
           const raw = part.getText(tree).slice(index === 0 ? 0 : 1);
-          return index === parts.length - 1 ? escapePattern(raw) :
-            escapePattern(raw.slice(0, -2)) + String.raw`(\$\{(?:[\w$]+\.)*[\w$]+\})`;
+          if (index === parts.length - 1) return escapePattern(raw);
+          const expression = node.templateSpans[index].expression.getText(tree);
+          const body = /^(?:[\w$]+\.)*[\w$]+$/.test(expression)
+            ? String.raw`(?:[\w$]+\.)*[\w$]+` : escapePattern(expression);
+          return escapePattern(raw.slice(0, -2)) + "(\\$\\{" + body + "\\})";
         }).join("");
-        templateCandidates.set(original, { original, chinese: "", regex: true, flags: "g", sample: node.getText(tree) });
+        const sample = node.getText(tree);
+        if (!templateCandidates.has(original) && new RegExp(original).test(sample)) {
+          templateCandidates.set(original, { original, chinese: "", regex: true, flags: "g", sample });
+        }
       }
     }
   };
@@ -138,8 +150,8 @@ export function collectResiduals(source: string, pack: TranslationPack, ipcValue
     const node = pending.pop()!;
     ts.forEachChild(node, child => { pending.push(child); });
     if (!ts.isStringLiteralLike(node) && !ts.isTemplateLiteralToken(node)) continue;
-    const text = node.text.trim();
-    if (!isEnglishCandidate(text)) continue;
+    const text = displayNodes.has(node) ? node.text : node.text.trim();
+    if (!isEnglishCandidate(text.trim())) continue;
 
     const spellings = [node.getText(tree), text, JSON.stringify(text)];
     const reason = ipcValues.has(node.text) ? "IPC 协议值" : injectedKeys.has(text) ? "展示字典的英文查找键" :
@@ -162,7 +174,7 @@ export function collectResiduals(source: string, pack: TranslationPack, ipcValue
 
 async function main(args: string[]): Promise<void> {
   if (args.includes("--help")) {
-    console.log("Usage: npm run check:residual -- [--target <dir> | --file <webview.js>] [--ver <version>] [--catalog <json>] [--out <json>] [--baseline <json>] [--update-baseline] [--json]");
+    console.log("Usage: npm run check:residual -- [--target <dir> | --file <webview.js>] [--ver <version>] [--catalog <json>] [--out <json>] [--baseline <json>] [--update-baseline] [--explain <text>] [--json]");
     return;
   }
   let targetPath: string | undefined;
@@ -173,8 +185,10 @@ async function main(args: string[]): Promise<void> {
   let output: string | undefined;
   let updateBaseline = false;
   let json = false;
+  let explain: string | undefined;
   for (let i = 0; i < args.length; i++) {
     if (args[i] === "--json") json = true;
+    else if (args[i] === "--explain" && args[i + 1]) explain = args[++i];
     else if (args[i] === "--update-baseline") updateBaseline = true;
     else if (args[i] === "--file" && args[i + 1] && !args[i + 1].startsWith("--")) file = args[++i];
     else if (args[i] === "--catalog" && args[i + 1] && !args[i + 1].startsWith("--")) catalog = args[++i];
@@ -187,7 +201,27 @@ async function main(args: string[]): Promise<void> {
   const [target, pack] = await Promise.all([readScanInput(file, targetPath, version, "webview/index.js"), loadTranslationPack(catalog)]);
   const original = target.source;
   const preview = replaceFile("webview/index.js", original, pack);
-  const residuals = collectResiduals(preview.content, pack, extractIpcValues(original));
+  const ipc = extractIpcValues(original);
+  const before = collectResiduals(original, pack, ipc);
+  const residuals = collectResiduals(preview.content, pack, ipc);
+  const remaining = new Set(residuals.displayCandidates);
+  const total = before.displayCandidates.length;
+  const translated = before.displayCandidates.filter(text => !remaining.has(text)).length;
+  const coverage = { total, translated, percent: total ? Math.round(1000 * translated / total) / 10 : null };
+  const unmatched = (pack.uiRules ?? []).filter(rule => rule.regex
+    ? !new RegExp(rule.original, rule.flags ?? "g").test(original) : !original.includes(rule.original))
+    .map(rule => rule.original);
+  const excluded = before.excluded.find(item => item.text === explain);
+  const explanation = explain && {
+    text: explain,
+    reason: excluded?.reason ?? (remaining.has(explain) ? "显示位置仍有英文" :
+      before.displayCandidates.includes(explain) ? "翻译后已消失" :
+      before.candidates.includes(explain) && !residuals.candidates.includes(explain) ? "候选在翻译后已消失" :
+      before.candidates.includes(explain) ? "候选缺少明确显示位置" :
+      original.includes(explain) ? "未通过候选筛选或属于代码位置" : "源码未发现原文"),
+    mapping: Object.hasOwn(pack.ui, explain) ? pack.ui[explain] : undefined,
+    rules: pack.uiRules?.filter(rule => rule.original.includes(explain)).map(rule => rule.original)
+  };
   let comparison;
   const defaultBaseline = path.join(reportRoot(), "residual-baseline.json");
   if (!baselinePath && await pathExists(defaultBaseline)) baselinePath = defaultBaseline;
@@ -202,8 +236,10 @@ async function main(args: string[]): Promise<void> {
     }
     const previous = new Set<string>(baseline.candidates);
     const current = new Set(residuals.candidates);
+    const oldMisses = "unmatched" in baseline && Array.isArray(baseline.unmatched) ? new Set(baseline.unmatched) : undefined;
     comparison = {
       baselineVersion: baseline.targetVersion,
+      newlyUnmatched: oldMisses ? unmatched.filter(text => !oldMisses.has(text)) : undefined,
       added: residuals.candidates.filter(text => !previous.has(text)),
       removed: [...previous].filter(text => !current.has(text)).sort()
     };
@@ -213,6 +249,7 @@ async function main(args: string[]): Promise<void> {
     targetVersion: target.version,
     catalogVersion: pack.testedExtensionVersion,
     previewReplacements: preview.count,
+    coverage, unmatched, explanation,
     ...residuals,
     ...(comparison ? { comparison } : {})
   };
@@ -221,6 +258,11 @@ async function main(args: string[]): Promise<void> {
   if (json) {
     console.log(JSON.stringify(result, null, 2));
   } else {
+    console.log(`显示候选覆盖率 ${coverage.percent ?? "无样本"}${total ? "%" : ""}（${translated}/${total}），原文未命中规则 ${unmatched.length} 条`);
+    if (explanation) {
+      console.log(JSON.stringify(explanation, null, 2));
+      return;
+    }
     console.log(`Claude Code ${result.targetVersion ?? "本地文件"}（翻译表基准 ${result.catalogVersion}）`);
     console.log(`预览替换 ${result.previewReplacements} 处，发现 ${result.candidates.length} 条英文候选，排除 ${result.excluded.length} 条。`);
     if (comparison) {

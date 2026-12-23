@@ -1,0 +1,57 @@
+name: Claude Code compatibility
+on:
+  schedule:
+    - cron: "13 2 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["translations/**", "src/core/**", "src/cli/**", ".github/workflows/compatibility.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        target: ["2.1.353", "2.1.355", "baseline", "latest"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Check official extension and collect translation diagnostics
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          set -euo pipefail
+          baseline=$(node -p "require('./translations/zh-CN.json').testedExtensionVersion")
+          version="$TARGET"
+          if [[ "$TARGET" == baseline ]]; then version="$baseline"; fi
+          if [[ "$TARGET" == latest ]]; then
+            version=$(node scripts/maintenance.cjs latest)
+            if [[ "$version" != "$baseline" ]]; then
+              echo "::notice::Claude Code $version available, catalog baseline $baseline"
+              echo "Claude Code $version available, catalog baseline $baseline" >> "$GITHUB_STEP_SUMMARY"
+            fi
+          fi
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          cd "$RUNNER_TEMP"
+          curl --compressed -fsSL --retry 3 --max-time 300 -o claude.vsix "https://marketplace.visualstudio.com/_apis/public/gallery/publishers/Anthropic/vsextensions/claude-code/$version/vspackage?targetPlatform=linux-x64"
+          unzip -q claude.vsix extension/package.json extension/extension.js extension/webview/index.js
+          target="$RUNNER_TEMP/anthropic.claude-code-$version"
+          mv extension "$target"
+          cd "$GITHUB_WORKSPACE"
+          npm run verify -- --target "$target"
+          npm run --silent check:residual -- --target "$target" --out residual.json --json > /dev/null
+          node -e 'const r=require("./residual.json"); console.log(r.targetVersion, r.coverage, "未命中规则",r.unmatched.length)' >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: residual-${{ matrix.target }}
+          path: residual.json
+          retention-days: 7

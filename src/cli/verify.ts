@@ -6,6 +6,24 @@ import { loadTranslationPack } from "../core/translation";
 import { PATCH_FILES } from "../core/constants";
 import { guardScript } from "../core/guard";
 
+function checkManifest(original: string, translated: string): void {
+  const protectedFields = new Set(["command", "when", "enablement", "default", "enum", "id", "args", "icon", "configurationDefaults"]);
+  const collect = (source: string) => {
+    const manifest = JSON.parse(source);
+    const fields: unknown[] = [manifest.name, manifest.publisher, manifest.version, manifest.main, manifest.activationEvents];
+    const visit = (node: unknown): void => {
+      if (!node || typeof node !== "object") return;
+      for (const [key, value] of Object.entries(node)) {
+        if (protectedFields.has(key)) fields.push([key, value]);
+        else visit(value);
+      }
+    };
+    visit(manifest.contributes);
+    return JSON.stringify(fields);
+  };
+  if (collect(original) !== collect(translated)) throw new Error("清单标识、命令、条件或配置值发生变化");
+}
+
 function checkSyntax(source: string, module: boolean): void {
   const args = module ? ["--check", "--input-type=module"] : ["--check", "--input-type=commonjs"];
   const result = spawnSync(process.execPath, args, { input: source, encoding: "utf8", maxBuffer: 16 * 1024 * 1024 });
@@ -35,7 +53,7 @@ async function verify(args: string[]): Promise<void> {
         const original = await readTranslationSource(target, file);
         const preview = replaceFile(file, original, pack);
         if (file === "package.json") {
-          JSON.parse(preview.content);
+          checkManifest(original, preview.content);
         } else {
           checkSyntax(preview.content, file === "webview/index.js");
           guardScript(file, original, preview.content);

@@ -49,6 +49,8 @@ jobs:
           fi
       - run: npm ci
       - run: npm run check
+      - name: Append catalog statistics
+        run: node scripts/maintenance.cjs stats >> release-notes.md
       - name: Reuse a complete release or build the tagged version
         env:
           GH_TOKEN: ${{ github.token }}

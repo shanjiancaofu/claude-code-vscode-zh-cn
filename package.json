@@ -2,7 +2,7 @@
   "name": "claude-code-zh-cn-patch-helper",
   "displayName": "Claude Code zh-CN（中文汉化包）",
   "description": "Unofficial zh-CN UI patch helper for the Claude Code VS Code extension.",
-  "version": "1.2.1",
+  "version": "1.3.0",
   "publisher": "shanjiancaofu",
   "icon": "media/icon.png",
   "galleryBanner": {
@@ -272,7 +272,9 @@
     "check:catalog": "tsx -e \"require('./src/core/translation').loadTranslationPack().catch(error => { console.error(error.message); process.exitCode = 1; })\"",
     "test": "npm run compile && node --test dist/test/*.test.js",
     "check": "npm run lint && npm run check:catalog && node scripts/sign-catalog.cjs --verify && npm test",
-    "package": "npm run compile && vsce package"
+    "package": "npm run compile && vsce package",
+    "postpackage": "node scripts/maintenance.cjs prune",
+    "stats": "node scripts/maintenance.cjs stats"
   },
   "devDependencies": {
     "@types/node": "^20.0.0",

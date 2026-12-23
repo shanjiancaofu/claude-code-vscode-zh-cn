@@ -153,7 +153,11 @@ async function main(args: string[]): Promise<void> {
       templates.set(rule.original, { ...rule, chinese: previous?.chinese ?? "" });
     }
     pending.templates = [...templates.values()];
-    const result = promote(pending.webview ?? {}, [...displayCandidates, ...candidates], pack.ui);
+    const coveredParts = new Set(templateCandidates.flatMap(rule =>
+      rule.sample.slice(1, -1).split(/\$\{[^{}]*\}/g).filter(part => part.trim())));
+    const standalone = [...displayCandidates, ...candidates].filter(text =>
+      !coveredParts.has(text) || preview.content.includes(JSON.stringify(text)));
+    const result = promote(pending.webview ?? {}, standalone, pack.ui);
     pending.webview = result.pending;
     counts.webview = { candidates: candidates.length, promoted: result.promoted, displayCandidates: displayCandidates.length };
     if (!clean && webview.version === pack.testedExtensionVersion && !/[\p{Script=Han}]/u.test(source)) {

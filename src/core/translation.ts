@@ -33,9 +33,15 @@ function validatePattern(rule: Pick<TranslationRule, "original" | "regex" | "fla
   }
   if (!rule.regex) return;
   try {
-    new RegExp(rule.original, rule.flags ?? "g");
+    const expression = new RegExp(rule.original, rule.flags ?? "g");
+    if ("chinese" in rule && typeof rule.chinese === "string") {
+      const captures = new RegExp(`(?:${expression.source})|`, expression.flags.replace(/[gy]/g, "")).exec("")!.length - 1;
+      for (const match of rule.chinese.matchAll(/\$\$|\$([1-9]\d?)/g)) {
+        if (match[1] && Number(match[1]) > captures) throw new Error("无效捕获组");
+      }
+    }
   } catch {
-    throw new Error(`${location} 的正则表达式无效。`);
+    throw new Error(`${location} 的正则表达式或捕获组引用无效。`);
   }
 }
 

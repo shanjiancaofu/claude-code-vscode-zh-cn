@@ -1,14 +1,14 @@
 {
   "meta": {
     "name": "zh-CN",
-    "description": "Simplified Chinese UI translations for Claude Code VS Code, based on Claude Code 2.1.353.",
-    "version": "1.2.1",
-    "minExtensionVersion": "1.2.1",
+    "description": "Simplified Chinese UI translations for Claude Code VS Code, based on Claude Code 2.1.357.",
+    "version": "1.3.0",
+    "minExtensionVersion": "1.3.0",
     "updatedAt": "2026-12-23",
     "targetExtension": "anthropic.claude-code"
   },
   "locale": "zh-CN",
-  "testedExtensionVersion": "2.1.353",
+  "testedExtensionVersion": "2.1.357",
   "ui": {
     "A new Git worktree will be created in a sibling directory": "将在同级目录中创建新的 Git Worktree",
     "A new forked conversation will be created after rewinding.": "回退后将创建一个新的派生对话。",
@@ -799,7 +799,58 @@
     "Nothing was sent. Read the notice in the form before you send again.": "未发送任何内容。请先阅读表单中的说明，再重新发送。",
     "Claude Code stopped unexpectedly and will try to continue. If it doesn’t, send a message.": "Claude Code 意外停止，正在尝试继续。如果没有继续，请发送一条消息。",
     "a queued action": "排队中的操作",
-    "Edit this artifact’s data?": "要编辑这个 Artifact 的数据吗？"
+    "Edit this artifact’s data?": "要编辑这个 Artifact 的数据吗？",
+    "type a reply": "输入回复",
+    "Open session": "打开会话",
+    "Fork and stay": "创建分支并留在当前会话",
+    "Fork and move": "创建分支并切换过去",
+    "Use your reset": "使用你的重置额度",
+    "How to keep them longer": "如何延长保留时间",
+    "Switch to original account": "切换到原账户",
+    "Voice requests while locked": "锁定时语音请求",
+    "Allow Claude to use this path?": "允许 Claude 使用此路径吗？",
+    "Where do you want to continue?": "想在哪里继续？",
+    "No older messages to rewind to": "没有更早的消息可回滚到",
+    "Could not read the older prompts:": "无法读取更早的提示：",
+    "Copy this session and choose where to continue": "复制此会话并选择继续位置",
+    "Claude Code: Voice call ended. Start a new call to continue.": "Claude Code：语音通话已结束。请发起新通话以继续。",
+    "Let Claude work on spoken requests while this computer is locked": "让 Claude 在此电脑锁定时处理语音请求",
+    "Your message won’t be sent. You’ll send it from the forked session.": "你的消息不会被发送。你将从复刻的会话中发送它。",
+    "Switched the model for this session only. Couldn’t save it as your default, because Claude Code’s settings.json can’t be written.": "已仅为此会话切换模型。无法将其保存为默认模型，因为无法写入 Claude Code 的 settings.json。",
+    "If you stay, the forked session works on your message in the background and can change files in this workspace. If you move, you’ll send it from there.": "如果你选择停留，复刻的会话会在后台处理你的消息，并可能更改此工作区中的文件。如果你选择移动，你会从那里发送它。",
+    "Claude needs your answer.": "Claude 需要你的回答。",
+    "Your forked session is ready.": "你的复刻会话已就绪。",
+    "The forked session wasn’t found.": "找不到复刻的会话。",
+    "Claude Code stopped unexpectedly.": "Claude Code 意外停止。",
+    "Claude is ready for your next message.": "Claude 已准备好接收你的下一条消息。",
+    "Your message goes to your forked session.": "你的消息会发送到复刻的会话。",
+    "Your forked session is ready. Open it here to send your message.": "你的复刻会话已就绪。在此打开它即可发送消息。",
+    "Your message wasn’t sent. Open the forked session here to send it.": "你的消息未发送。在此打开复刻的会话即可发送。",
+    "Claude stopped because you rewound this session. Send a message to continue here.": "因为你回滚了此会话，Claude 已停止。发送消息即可在此继续。",
+    "Your message goes to your forked session. It runs in this window’s folder, not in this session’s worktree.": "你的消息会发送到复刻的会话。它运行在此窗口的文件夹中，而不是此会话的工作树中。",
+    "1 day": "1 天",
+    "this file": "此文件",
+    "these files": "这些文件",
+    "usage credits": "用量额度",
+    "standard seats": "标准席位",
+    "exit plan mode": "退出计划模式",
+    "external plugin": "外部插件",
+    "accept the plan": "接受计划",
+    "external channel": "外部渠道",
+    ", or press Shift+Tab to switch": "，或按 Shift+Tab 切换",
+    " on an Opus model": "在 Opus 模型上",
+    "Couldn’t connect to Claude in Chrome. Your message was sent without browser access.": "无法连接到 Claude in Chrome。你的消息已发送，但无法使用浏览器。",
+    "your claude.ai sign-in": "你的 claude.ai 登录",
+    "Couldn’t teleport the session": "无法传送会话",
+    "Claude’s plan": "Claude 的计划",
+    "saved rules in CLAUDE.md": "已将规则保存到 CLAUDE.md",
+    "refreshing this marketplace": "刷新这个市场",
+    "loading your plugins and marketplaces": "加载你的插件与市场",
+    "on · off by default": "开启 · 默认关闭",
+    "off · on by default": "关闭 · 默认开启",
+    "Show older messages": "显示更早的消息",
+    "Loading older messages…": "正在加载更早的消息…",
+    "Couldn’t load older messages. Try again.": "无法加载更早的消息，请重试。"
   },
   "host": {
     "A new Git worktree will be created in a sibling directory": "将在同级目录中创建新的 Git Worktree",
@@ -1343,7 +1394,8 @@
     "Can’t delete sessions while Claude Code runs through a process wrapper": "Claude Code 通过进程包装器运行时，无法删除会话",
     "A chat has it open. Close that chat, or start a new session there.": "某个聊天正打开着它。请关闭该聊天，或在其中开始新会话。",
     "If you don’t trust it, Claude Code doesn’t start a session in this folder. To be asked again, choose Review trust in the Claude Code panel or reload the window.": "如果你选择不信任，Claude Code 不会在这个文件夹中开始会话。若要再被询问一次，请在 Claude Code 面板中选择「查看信任设置」，或重新加载窗口。",
-    "Claude Code couldn’t check whether this folder is trusted, so it didn’t start a session.": "Claude Code 无法确认这个文件夹是否受信任，因此没有启动会话。"
+    "Claude Code couldn’t check whether this folder is trusted, so it didn’t start a session.": "Claude Code 无法确认这个文件夹是否受信任，因此没有启动会话。",
+    "Allow voice requests while this computer is locked?": "电脑锁定时，要允许语音请求吗？"
   },
   "rawFragments": {
     "`Yes, allow access to ${": "`是，允许访问 ${",
@@ -1891,7 +1943,8 @@
       "claudeCode.contextUsageThreshold": "上下文用量阈值：上下文使用超过此百分比后，在输入框显示上下文用量。设为 0 则从第一条回复起显示。",
       "claudeCode.promptSuggestions": "回复建议：Claude 回复后（在支持的情况下）在输入框建议你的下一条消息。建议会略微增加用量。适用于新建和重新打开的会话。",
       "claudeCode.archiveInactiveSessions": "自动归档闲置会话：会话闲置超过此时长后自动归档。打开中、运行中、等待中或未读的会话永远不会自动归档。",
-      "claudeCode.transcriptWidth": "消息宽度：消息、计划和输入框的最大宽度。仅适用于新界面。"
+      "claudeCode.transcriptWidth": "消息宽度：消息、计划和输入框的最大宽度。仅适用于新界面。",
+      "claudeCode.systemNotifications": "系统通知：在其他窗口工作时，当 Claude 完成任务或需要你回答时接收系统通知。仅适用于新界面。"
     },
     "markdownDescriptions": {
       "claudeCode.environmentVariables": "**环境变量：** 为侧边栏和编辑器标签页中的会话设置环境变量。若终端中也要使用，请改为在 [Claude Code 设置](https://code.claude.com/docs/en/settings) 中设置 `env`。",
@@ -2018,7 +2071,7 @@
       "Archive Matching Sessions": "归档匹配的会话",
       "Delete Group": "删除分组"
     },
-    "version": "2.1.353",
+    "version": "2.1.357",
     "description": "Claude Code 设置面板和扩展清单展示文案。",
     "enumTexts": {
       "claudeCode.initialPermissionMode": {
@@ -2258,7 +2311,17 @@
     {"original":"`\\^\\(PreToolUse:\\\\\\\\S\\+ hook error: \\)(\\$\\{(?:[^{}]|\\{[^{}]*\\})*\\})`","reason":"错误输出匹配正则模板（new RegExp 检测 hook 错误，检测用），翻译会破坏匹配","regex":true,"flags":"g"},
     {"original":"\"Blocked \",([\\s\\S]{1,600}?),\" \",([\\s\\S]{1,600}?)(?=[,;\\]\\)]|$)","reason":"与 \"Blocked \",$1 单捕获正则同站点，后者命中更广且先行应用，本条失配为冗余","regex":true,"flags":"g"},
     {"original":"([A-Za-z_$][\\w$]*)\\?`\\$\\{([A-Za-z_$][\\w$]*)\\}, command and output`:\"Command\"","reason":"模板片段已由 `(\\$\\{...\\}), command and output` 规则先行翻译，本条失配为冗余","regex":true,"flags":"g"},
-    {"original":"([A-Za-z_$][\\w$]*)\\?\\.busy\\?c_n\\[([A-Za-z_$][\\w$]*)\\.busy\\]:\"Queued\"","reason":"既有 children:X?.busy?Y[Z.busy]:\"Queued\" 规则已先行译为\"已排队\"，本条失配为冗余","regex":true,"flags":"g"}
+    {"original":"([A-Za-z_$][\\w$]*)\\?\\.busy\\?c_n\\[([A-Za-z_$][\\w$]*)\\.busy\\]:\"Queued\"","reason":"既有 children:X?.busy?Y[Z.busy]:\"Queued\" 规则已先行译为\"已排队\"，本条失配为冗余","regex":true,"flags":"g"},
+    {"original":"showNotification(l4t,\"error\"","reason":"仅含 showNotification 级别参数 error（分支判断），消息在变量定义处由独立条目翻译"},
+    {"original":"showNotification(s4t,\"error\"","reason":"仅含 showNotification 级别参数 error（分支判断），消息在变量定义处由独立条目翻译"},
+    {"original":"showNotification(\"Switched the model for this session only. Couldn\\u2019t save it as your default, because Claude Code\\u2019s settings.json can\\u2019t be written.\",\"warning\"","reason":"showNotification 包装形态，与裸字符串 \"Switched the model...\" 条目同文案；裸字符串更通用，由该条目统一翻译"},
+    {"original":"showNotification(xRe,\"warning\"","reason":"仅含 showNotification 级别参数 warning（分支判断），消息在变量定义处由独立条目翻译"},
+    {"original":"([A-Za-z_$][\\w$]*)===\"untick\"\\?\"untick\"","reason":"与 X===\"untick\"?\"untick\":\"confirm\" 完整形态同站点，后者先行应用后本条失配为冗余","regex":true},
+    {"original":"([A-Za-z_$][\\w$]*)\\(\\)\\?\"info\":\"status\"","reason":"仅含 showNotification 级别参数 info/status（分支判断），无可译内容；消息在变量定义处由独立条目翻译","regex":true},
+    {"original":"showNotification\\(([A-Za-z_$][\\w$]*)\\.text,\"info\"","reason":"showNotification 首参为变量 e.text（来自后端通知），无可译内容；级别参数 info 亦不翻","regex":true},
+    {"original":"([A-Za-z_$][\\w$]*)\\(([A-Za-z_$][\\w$]*),\\{className:([A-Za-z_$][\\w$]*)\\.dayLine,children:u_\\(([A-Za-z_$][\\w$]*),([A-Za-z_$][\\w$]*)\\)\\},\"day\"","reason":"末参 \"day\" 为 React key（数据），非文案，无可译内容","regex":true},
+    {"original":"\"file was\"","reason":"所在整句动态正则译文已省略该语法分支（$2 未回插），无显示位，翻译不生效"},
+    {"original":"\"files were\"","reason":"所在整句动态正则译文已省略该语法分支（$2 未回插），无显示位，翻译不生效"}
   ],
   "uiRules": [
     {

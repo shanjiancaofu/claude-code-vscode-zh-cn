@@ -207,7 +207,11 @@ export async function initializeUpdates(context: vscode.ExtensionContext): Promi
   const previous = context.globalState.get<string>("zhCN.version");
   await context.globalState.update("zhCN.version", TOOL_VERSION);
   if (previous && newer(TOOL_VERSION, previous) && configuration().get("showChangelogOnUpdate", true)) {
-    void vscode.window.showInformationMessage(`Claude Code 汉化已升级至 ${TOOL_VERSION}。`, "查看更新日志")
+    const notes = await fs.readFile(path.join(context.extensionPath, "changelog.md"), "utf8")
+      .catch(() => fs.readFile(path.join(context.extensionPath, "CHANGELOG.md"), "utf8")).catch(() => "");
+    const summary = notes.split(/^## /m).find(section => section.startsWith(TOOL_VERSION + " "))
+      ?.match(/^- .+$/gm)?.slice(0, 2).map(line => line.slice(2)).join(" ") ?? "";
+    void vscode.window.showInformationMessage(`Claude Code 汉化已升级至 ${TOOL_VERSION}。${summary}`, "查看更新日志")
       .then(choice => choice ? showChangelog(context) : undefined);
   }
   const check = () => {

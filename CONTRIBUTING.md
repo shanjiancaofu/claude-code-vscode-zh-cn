@@ -51,6 +51,10 @@ CLI 入口在 `src/cli/`，VS Code 入口在 `src/extension.ts`。补丁、备�
 
 ## 开发流程
 
+用 `npm run check:residual -- --explain "Model"` 查看候选分类及相关规则。报告中的覆盖率按预览后消失的独立英文显示候选占比计算，范围限于扫描器识别出的显示位置。未命中表示规则在该版原始脚本上没有匹配，仍可能用于其他版本。使用 `--update-baseline` 保存基线后，JSON 报告可查看 `comparison.newlyUnmatched`。
+
+兼容性工作流每天检查 Marketplace 最新 Linux x64 版本，同时验证两个历史版本和当前词库基准，报告保留 7 天。使用 `npm run stats` 查看发布统计。标准打包成功后，项目根目录只保留版本最高的三个同名正式 VSIX，带额外文件名后缀的安装包单独保留。
+
 每次发布插件功能更新，递增插件版本，同步修改锁文件、工具版本和更新日志。单独发布完整词库时，递增 `translations/zh-CN.json` 中的 `meta.version` 并更新 `meta.updatedAt`。只改日期无法通过签名和 CI 的版本检查。用 `meta.minExtensionVersion` 限定最低兼容版本。
 
 运行 `npm run sign:catalog`，将词库与 `translations/zh-CN.json.sig` 一起提交到 `main`。私钥保存在签名机器的 `~/.claude-code-zh-cn-patch/catalog-private.pem`，请安全备份，切勿提交。插件内置 `translations/catalog-public.pem`，更换公钥需要重新发布插件。

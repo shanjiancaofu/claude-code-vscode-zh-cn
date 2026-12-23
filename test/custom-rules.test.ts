@@ -3,6 +3,7 @@ import test from "node:test";
 import { applyTranslationRules, extractIpcValues, replaceFile } from "../src/core/replacement";
 import { TranslationPack } from "../src/core/types";
 import { guardScript } from "../src/core/guard";
+import { collectResiduals } from "../src/cli/check-residual";
 
 const pack: TranslationPack = {
   meta: {
@@ -18,6 +19,35 @@ const pack: TranslationPack = {
   rawFragments: {},
   package: {}
 };
+
+test("danger classifiers retain English matches and protect translated destructive actions", () => {
+  for (const prefix of ["", "Clear|Confirm|"]) {
+    const source = 'const danger=/^(' + prefix + 'Delete|Remove|Uninstall)\\b/;render("Delete")';
+    const result = guardScript("webview/index.js", source, source.replace('"Delete"', '"删除"'), true);
+    guardScript("webview/index.js", source, result);
+    const pattern = new RegExp(result.split("/")[1]);
+    for (const label of ["Delete session", "删除会话", "移除", "卸载", "为所有人卸载"]) assert.ok(pattern.test(label));
+    assert.equal(pattern.test("确认"), Boolean(prefix));
+    assert.equal(pattern.test("DeleteLater"), false);
+    assert.equal(pattern.test("取消"), false);
+  }
+});
+
+test("aria selectors and labels stay consistent even with an escaped selector", () => {
+  const source = 'render({"aria-label":"Stop",title:"Accept"});document.querySelector("[aria-label=\\"Stop\\"]")';
+  const result = guardScript("webview/index.js", source, source.replaceAll("Stop", "停止").replace("Accept", "接受"), true);
+  assert.equal(result, source.replace("Accept", "接受"));
+  assert.throws(() => guardScript("webview/index.js", source, source.replace("Stop", "停止")), /逻辑字符串/);
+});
+
+test("nested conditional template extraction keeps branches and deduplicates matching sites", () => {
+  const source = 'render({title:`Choose a model ${ok ? "or press Shift+Tab" : user.name}`});';
+  const scan = collectResiduals(source.repeat(2), pack, new Set());
+  assert.ok(scan.displayCandidates.includes("or press Shift+Tab"));
+  assert.equal(scan.templateCandidates.length, 1);
+  const rule = scan.templateCandidates[0];
+  assert.equal(new RegExp(rule.original).exec(rule.sample)?.[1], '${ok ? "or press Shift+Tab" : user.name}');
+});
 
 test("only display occurrences change when a label doubles as a protocol or comparison value", () => {
   const logic = 'const ACTION="Accept";if(x==="Accept")x.includes("Accept");switch(x){case "Accept":break;}obj.type="Accept";';

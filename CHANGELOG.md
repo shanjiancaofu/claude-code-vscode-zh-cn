@@ -1,5 +1,19 @@
 # 更新日志 / Changelog
 
+## 1.3.0 - 2026-12-23
+
+### 中文
+
+- 适配 Claude Code 2.1.357，补充分支会话、沙盒路径权限、语音请求、历史消息和系统通知的简体中文文案。
+- 为删除、移除和卸载按钮保留危险操作识别。保护页面选择器依赖的无障碍标签。
+- 漏翻报告新增显示候选覆盖率、规则未命中统计和单条文案诊断。提取器识别条件模板和拼接短语，检查正则捕获组引用。
+- 升级通知显示更新摘要。发布说明附词库统计，定时任务检查新版并执行多版本模拟汉化。
+
+### English
+
+- Updated Simplified Chinese translations for Claude Code 2.1.357 and preserved destructive action detection and accessibility selectors.
+- Added candidate coverage, rule diagnostics, conditional template extraction, update summaries and scheduled compatibility checks.
+
 ## 1.2.1 - 2026-12-23
 
 ### 中文
