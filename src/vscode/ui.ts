@@ -47,7 +47,10 @@ export function disposeOutput(): void {
 export async function confirmApply(report: PatchReport, showPreview = true, createBackup = true): Promise<boolean> {
   const replacements = report.files.reduce((sum, file) => sum + file.replacementCount, 0);
   const detail = showPreview ? `并替换 ${replacements} 处 UI 文案` : "并应用中文 UI 补丁";
-  const message = `检测到 Claude Code ${report.targetVersion}：\n${report.targetPath}\n\n${createBackup ? "将备份原始文件" + detail : "本次不会创建备份，恢复英文需要重新安装官方扩展"}。是否继续？`;
+  const scope = report.files.some(file => file.relativePath === "package.json" && file.replacementCount > 0)
+    ? "\n本次还会汉化 VS Code 命令面板中的 Claude Code 命令和设置页说明。VS Code 可能提示重新加载窗口。"
+    : "\n本次不修改 VS Code 命令和设置清单。";
+  const message = `检测到 Claude Code ${report.targetVersion}：\n${report.targetPath}\n\n${createBackup ? "将备份原始文件" + detail : "本次不会创建备份，恢复英文需要重新安装官方扩展"}。${scope}\n是否继续？`;
   const choice = await vscode.window.showWarningMessage(message, { modal: true }, "应用补丁", "查看详情");
   if (choice === "查看详情") {
     writeReport(report);
@@ -108,9 +111,10 @@ export async function reloadPages(manual = true): Promise<boolean> {
 export async function refreshAfterPatch(files: string[], manual = false): Promise<void> {
   if (!files.includes("webview/index.js")) return;
   if (!manual && !configuration().get("autoReloadWebviews", true)) return;
-  const alreadyPending = Boolean(deferred);
   const refreshed = await reloadPages(manual);
-  if (alreadyPending && deferred && !manual) return;
+  // VS Code may already show its own reload notification after a disk change.
+  // Keep automatic deferred refresh silent while a Claude tab is open.
+  if (deferred && !manual) return;
   if (refreshed || (!manual && !configuration().get("showNotifications", true))) return;
   if (deferred) {
     void vscode.window.showInformationMessage("汉化已写入。保存草稿后，关闭并重新打开 Claude 会话标签页即可使用新译文。");

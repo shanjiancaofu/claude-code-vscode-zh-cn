@@ -1,5 +1,14 @@
 # 更新日志 / Changelog
 
+## 1.3.2 - 2026-12-26
+
+- 分开「汉化 Claude 界面并刷新」与「应用完整汉化」入口。地球按钮使用界面汉化，完整汉化会在确认框说明命令和设置的改动。
+
+- 自动应用与词库切换保留 Claude Code 的 `package.json`，减少 VS Code 扩展扫描缓存变化引发的重载提示。手动应用可汉化命令和设置。
+
+- 自动汉化遇到打开的 Claude 会话标签页时静默延迟刷新，避免和 VS Code 的扩展磁盘变更提醒同时弹出。手动刷新仍会显示操作提示。
+- Defer automatic refresh silently while Claude editor tabs are open.
+
 ## 1.3.1 - 2026-12-26
 
 - 后台词库更新只下载和验签，提示下次打开 VS Code 再应用。手动检查仍可立即应用。

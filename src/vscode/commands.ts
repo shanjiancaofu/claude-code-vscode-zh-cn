@@ -49,12 +49,12 @@ export function registerCommands(context: vscode.ExtensionContext): void {
   register("claudeCodeZhCnPatch.resetCatalog", () => resetCatalog(context));
 
   register("claudeCodeZhCnPatch.refresh", async () => {
-    const options = runtimeOptions();
+    const options = { ...runtimeOptions(), skipManifest: true };
     if (options.createBackup === false) {
       const preview = await applyPatch({ ...options, dryRun: true });
       if (preview.availableReplacements && !(await confirmApply(preview, true, false))) return;
     }
-    const report = await withPatchProgress("补齐简体中文", onProgress => applyPatch({ ...options, onProgress }));
+    const report = await withPatchProgress("汉化 Claude 界面并刷新", onProgress => applyPatch({ ...options, onProgress }));
     writeReport(report);
     await rememberRestored(context, false);
     await refreshAfterPatch(["webview/index.js"], true);
@@ -63,7 +63,7 @@ export function registerCommands(context: vscode.ExtensionContext): void {
 
   register("claudeCodeZhCnPatch.apply", async () => {
     const options = runtimeOptions();
-    const preview = await withPatchProgress("预览 Claude Code 汉化", onProgress =>
+    const preview = await withPatchProgress("预览完整汉化", onProgress =>
       applyPatch({ ...options, dryRun: true, onProgress }));
     writeReport(preview);
     if (!preview.availableReplacements) {
@@ -74,7 +74,7 @@ export function registerCommands(context: vscode.ExtensionContext): void {
       return;
     }
     if (!(await confirmApply(preview, configuration().get<boolean>("dryRunBeforeApply", true), options.createBackup))) return;
-    const report = await withPatchProgress("应用 Claude Code 汉化", onProgress => applyPatch({ ...options, onProgress }));
+    const report = await withPatchProgress("应用完整汉化", onProgress => applyPatch({ ...options, onProgress }));
     await rememberRestored(context, false);
     writeReport(report);
     if (!report.availableReplacements) {
@@ -95,7 +95,7 @@ export function registerCommands(context: vscode.ExtensionContext): void {
     if (configuration().get<boolean>("showReportAfterPatch", true)) outputChannel().show(true);
     await refreshPatchStatus();
     await refreshAfterPatch(report.files.filter(f => f.sha256Before !== f.sha256After).map(f => f.relativePath));
-    void vscode.window.showInformationMessage("已恢复英文并暂停自动汉化。手动应用汉化即可恢复自动检查。");
+    void vscode.window.showInformationMessage("已恢复英文并暂停自动汉化。选择「汉化 Claude 界面并刷新」即可恢复自动检查。");
   });
 
   register("claudeCodeZhCnPatch.restoreBeforeUninstall", async () => {

@@ -77,7 +77,7 @@ async function switchCatalog(context: vscode.ExtensionContext, next?: Cache, pre
   };
   let changed: string[] = [];
   if (target) {
-    changed = await rebuildCatalog(target, pack, options, commit, () => canApply() && (!next || !offlineOnly()));
+    changed = await rebuildCatalog(target, pack, { ...options, automatic: true }, commit, () => canApply() && (!next || !offlineOnly()));
   } else await commit();
   setCatalog(next ? pack : undefined);
   await refreshPatchStatus();

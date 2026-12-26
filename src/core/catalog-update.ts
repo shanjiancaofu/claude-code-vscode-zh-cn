@@ -60,6 +60,7 @@ export async function rebuildCatalog(target: TargetExtensionInfo, pack: Translat
   const sources: Record<string, string> = {};
   const previous = new Map<string, Buffer>();
   for (const file of PATCH_FILES) {
+    if (options.automatic && file === "package.json") continue;
     const entry = backup?.manifest.files.find(item => item.relativePath === file);
     const live = await fs.readFile(path.join(target.path, file));
     if (entry && sha256(live) !== entry.sha256After) {

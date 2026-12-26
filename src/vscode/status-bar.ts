@@ -66,8 +66,9 @@ export function registerStatusBar(context: vscode.ExtensionContext): void {
   context.subscriptions.push(item, { dispose: () => { item = undefined; } });
   context.subscriptions.push(vscode.commands.registerCommand("claudeCodeZhCnPatch.menu", async () => {
     const choice = await vscode.window.showQuickPick([
-      { label: "$(play) 应用汉化", command: "claudeCodeZhCnPatch.apply" },
-      { label: "$(sync) 重新应用规则", command: "claudeCodeZhCnPatch.reapply" },
+      { label: "$(globe) 汉化 Claude 界面并刷新", description: "聊天页面和通知，保留 VS Code 命令和设置清单", command: "claudeCodeZhCnPatch.refresh" },
+      { label: "$(play) 应用完整汉化", description: "另外汉化 VS Code 命令和设置说明，可能提示重载", command: "claudeCodeZhCnPatch.apply" },
+      { label: "$(sync) 重新应用规则", description: "从备份重做完整汉化，可能提示重载", command: "claudeCodeZhCnPatch.reapply" },
       { label: "$(info) 查看状态", command: "claudeCodeZhCnPatch.status" },
       { label: "$(output) 查看报告", command: "claudeCodeZhCnPatch.report" },
       { label: "$(search) 扫描漏翻", command: "claudeCodeZhCnPatch.scan" },

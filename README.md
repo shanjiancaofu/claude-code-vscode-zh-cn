@@ -5,14 +5,19 @@
 [![CI](https://github.com/shanjiancaofu/claude-code-vscode-zh-cn/actions/workflows/ci.yml/badge.svg)](https://github.com/shanjiancaofu/claude-code-vscode-zh-cn/actions/workflows/ci.yml)
 [![VS Code Marketplace](https://img.shields.io/visual-studio-marketplace/v/shanjiancaofu.claude-code-zh-cn-patch-helper?label=VS%20Code%20Marketplace)](https://marketplace.visualstudio.com/items?itemName=shanjiancaofu.claude-code-zh-cn-patch-helper)
 
-为官方 Claude Code VS Code 扩展提供简体中文界面，支持自动汉化、完整词库热更新、补丁预览、校验备份和恢复。`1.3.1` 的翻译表以 Claude Code `2.1.357` 为基准。
+为官方 Claude Code VS Code 扩展提供简体中文界面，支持自动汉化、完整词库热更新、补丁预览、校验备份和恢复。`1.3.2` 的翻译表以 Claude Code `2.1.357` 为基准。
 
 ## 安装与首次使用
 
 1. 在 VS Code 扩展面板安装官方 **Claude Code for VS Code**（`Anthropic.claude-code`）。本汉化包要求 VS Code 1.98 或更高版本。
 2. 搜索 **Claude Code zh-CN（中文汉化包）**，核对发布者是 `shanjiancaofu` 后安装。[VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=shanjiancaofu.claude-code-zh-cn-patch-helper)
-3. 汉化写入后，默认自动刷新 Webview。若 Claude 会话开在编辑器标签页中，保存草稿后关闭并重新打开该标签页即可。命令、设置和主程序通知会在下次加载时更新，可继续当前工作。
-4. 需要手动预览时，点状态栏「Claude 汉化」→「应用汉化」，或在命令面板搜索 `Claude Code 汉化: 应用汉化`。核对目标目录和替换数量后确认。
+3. 安装后会自动汉化 Claude Code 的聊天页面和通知。若会话开在编辑器标签页中，保存草稿后关闭并重新打开该标签页即可。
+4. 日常使用时，可从状态栏「Claude 汉化」选择操作：
+
+   | 菜单 | 什么时候用 |
+   | --- | --- |
+   | **汉化 Claude 界面并刷新** | 聊天页面还有英文时使用，也可以点 Claude 标题栏的地球按钮。VS Code 命令和设置清单保持原样。 |
+   | **应用完整汉化** | 还想把 VS Code 命令面板里的 Claude Code 命令和设置页的说明变成中文时使用。确认后 VS Code 可能提示重新加载窗口。 |
 
 命令行安装方式：
 
@@ -58,7 +63,7 @@ Marketplace 安装包由 VS Code 按扩展自动更新设置下载和激活。�
 
 启用更新后自动汉化时，扩展会尝试提前处理 VS Code 已登记、等待启用的新版 Claude Code。若有 Claude 会话标签页，自动刷新会延后到最后一个会话标签页关闭。关闭 `claudeCodeZhCnPatch.autoReloadWebviews` 后可用地球按钮手动刷新。
 
-启用备份后，修改主程序的下一次启动会检查 Claude Code 能否激活。若激活失败且文件校验通过，工具会恢复原始主程序，并暂停该安装版本的主程序自动汉化。排除问题后，手动执行「应用汉化」即可重试。
+启用备份后，修改主程序的下一次启动会检查 Claude Code 能否激活。若激活失败且文件校验通过，工具会恢复原始主程序，并暂停该安装版本的主程序自动汉化。排除问题后，手动执行「汉化 Claude 界面并刷新」即可重试。
 
 - **页面仍是英文**：点击 Claude 侧边栏或编辑器标签页标题栏的地球图标，补齐翻译并刷新所有 Webview。已汉化时也可以直接刷新。若只想隐藏状态栏入口，可关闭 `claudeCodeZhCnPatch.showStatusBar`。
 - **暂时用回英文**：从状态栏选择「恢复原版」，扩展会记住这一选择，启动和更新时暂停自动汉化。手动应用汉化或点击地球图标即可恢复。

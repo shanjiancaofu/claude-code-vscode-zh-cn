@@ -17,7 +17,8 @@ export async function applyPatch(options: RuntimeOptions): Promise<PatchReport> 
     preRules: options.preTranslationRules,
     postRules: options.postTranslationRules
   };
-  const scanned = await scanTarget(target, pack, pipeline, file => options.onProgress?.(`扫描并翻译 ${file}`), options.onProgress, options.automatic);
+  const scanned = await scanTarget(target, pack, pipeline, file => options.onProgress?.(`扫描并翻译 ${file}`), options.onProgress,
+    options.automatic, options.skipManifest);
   const latestBackup = await findLatestBackup(target);
   if (options.automatic && latestBackup?.manifest.hostCheck === "failed") {
     const host = scanned.find(file => file.relativePath === "extension.js");
@@ -29,6 +30,7 @@ export async function applyPatch(options: RuntimeOptions): Promise<PatchReport> 
   }
   const files = scanned.map(({ originalContent: _original, patchedContent: _patched, ...file }) => file);
   const warnings: string[] = [];
+  if (options.automatic || options.skipManifest) warnings.push("本次保留 VS Code 命令和设置清单。");
   if (target.version !== pack.testedExtensionVersion) {
     warnings.push(`翻译表在 ${pack.testedExtensionVersion} 测试，当前版本为 ${target.version}。`);
   }

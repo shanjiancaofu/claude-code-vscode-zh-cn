@@ -6,6 +6,7 @@ export interface RuntimeOptions {
   dryRun?: boolean;
   createBackup?: boolean;
   automatic?: boolean;
+  skipManifest?: boolean;
   beforeWrite?: () => Promise<void>;
   targetPath?: string;
   preTranslationRules?: TranslationRule[];
