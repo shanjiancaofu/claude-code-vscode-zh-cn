@@ -5,13 +5,13 @@
 [![CI](https://github.com/shanjiancaofu/claude-code-vscode-zh-cn/actions/workflows/ci.yml/badge.svg)](https://github.com/shanjiancaofu/claude-code-vscode-zh-cn/actions/workflows/ci.yml)
 [![VS Code Marketplace](https://img.shields.io/visual-studio-marketplace/v/shanjiancaofu.claude-code-zh-cn-patch-helper?label=VS%20Code%20Marketplace)](https://marketplace.visualstudio.com/items?itemName=shanjiancaofu.claude-code-zh-cn-patch-helper)
 
-为官方 Claude Code VS Code 扩展提供简体中文界面，支持自动汉化、完整词库热更新、补丁预览、校验备份和恢复。`1.3.0` 的翻译表以 Claude Code `2.1.357` 为基准。
+为官方 Claude Code VS Code 扩展提供简体中文界面，支持自动汉化、完整词库热更新、补丁预览、校验备份和恢复。`1.3.1` 的翻译表以 Claude Code `2.1.357` 为基准。
 
 ## 安装与首次使用
 
 1. 在 VS Code 扩展面板安装官方 **Claude Code for VS Code**（`Anthropic.claude-code`）。本汉化包要求 VS Code 1.98 或更高版本。
 2. 搜索 **Claude Code zh-CN（中文汉化包）**，核对发布者是 `shanjiancaofu` 后安装。[VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=shanjiancaofu.claude-code-zh-cn-patch-helper)
-3. VS Code 启动或 Claude Code 更新后会自动补齐汉化。自 `0.3.1` 起，页面有改动时默认刷新所有 Webview。命令、设置等仍显示英文时，可点「重载窗口」。在设置中关闭 `claudeCodeZhCnPatch.autoReloadWebviews` 可改为手动刷新。
+3. 汉化写入后，默认自动刷新 Webview。若 Claude 会话开在编辑器标签页中，保存草稿后关闭并重新打开该标签页即可。命令、设置和主程序通知会在下次加载时更新，可继续当前工作。
 4. 需要手动预览时，点状态栏「Claude 汉化」→「应用汉化」，或在命令面板搜索 `Claude Code 汉化: 应用汉化`。核对目标目录和替换数量后确认。
 
 命令行安装方式：
@@ -48,11 +48,15 @@ VSIX 内置完整的 `translations/zh-CN.json`。安装官方 Claude Code 和本
 - **检查更新** 会查询 GitHub 最新插件版本和简体中文词库。手动检查时会先询问是否切换词库。插件升级后可直接查看更新日志。
 - **恢复内置词库** 会切回随 VSIX 分发的词库并关闭自动词库更新。要恢复英文，请选择「恢复原版」。
 
-默认先用本地较新的兼容词库，断网时继续使用上次成功下载的缓存，首次离线安装使用内置词库。启动约 8 秒后在后台检查 GitHub，下载失败时尝试 jsDelivr。检查成功后间隔 6 小时，失败后约 5 分钟重试。更新覆盖界面、正则、动态片段、扩展主程序和设置。插件校验签名后，使用原始备份在内存中模拟汉化。已恢复英文或缺少备份时仅切换词库。主程序及设置修改在重载窗口后生效。
+默认先用本地较新的兼容词库，断网时继续使用上次成功下载的缓存，首次离线安装使用内置词库。启动约 8 秒后在后台检查 GitHub，下载失败时尝试 jsDelivr。检查成功后间隔 6 小时，失败后约 5 分钟重试。
+
+自动检查发现新版词库时，会下载并验签，提示下次启动时使用。当前窗口可以继续工作。需要立刻切换时，可手动选择「检查更新」并确认应用。更新仍会经过模拟汉化，主程序与设置文案按 VS Code 的加载时机生效。
+
+Marketplace 安装包由 VS Code 按扩展自动更新设置下载和激活。有的版本可直接热替换，VS Code 若提示重载，可以等下次打开再生效。
 
 关闭 `claudeCodeZhCnPatch.autoUpdateTranslations` 可停止自动检查，继续使用缓存并保留手动更新。开启 `offlineOnly` 则只使用内置词库，关闭后重新选择本地较新的词库。
 
-启用更新后自动汉化时，扩展会尝试提前处理 VS Code 已登记、等待启用的新版 Claude Code。检测到已打开的 Claude 会话标签页时，会跳过全局页面刷新，建议保存草稿后再重载窗口。
+启用更新后自动汉化时，扩展会尝试提前处理 VS Code 已登记、等待启用的新版 Claude Code。若有 Claude 会话标签页，自动刷新会延后到最后一个会话标签页关闭。关闭 `claudeCodeZhCnPatch.autoReloadWebviews` 后可用地球按钮手动刷新。
 
 启用备份后，修改主程序的下一次启动会检查 Claude Code 能否激活。若激活失败且文件校验通过，工具会恢复原始主程序，并暂停该安装版本的主程序自动汉化。排除问题后，手动执行「应用汉化」即可重试。
 

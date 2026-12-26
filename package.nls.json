@@ -5,7 +5,7 @@
   "command.changelog": "View Changelog",
   "command.update": "Check Extension and Simplified Chinese Updates",
   "command.resetCatalog": "Restore Bundled Translations",
-  "settings.autoUpdateTranslations": "Check this project's GitHub repository every six hours and apply compatible Simplified Chinese text updates.",
+  "settings.autoUpdateTranslations": "Check for signed Simplified Chinese catalogs every six hours and apply downloaded updates at the next startup.",
   "settings.showChangelogOnUpdate": "Offer to show the changelog after an extension upgrade.",
   "command.refresh": "Apply Simplified Chinese and Refresh Webviews",
   "settings.showStatusBar": "Show the Claude translation menu in the status bar.",

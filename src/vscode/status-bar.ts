@@ -81,7 +81,7 @@ export function registerStatusBar(context: vscode.ExtensionContext): void {
       { label: "$(window) 重载窗口", command: "workbench.action.reloadWindow" }
     ], { placeHolder: "Claude Code 汉化操作" });
     if (choice?.command === "refreshPages") {
-      if (!(await reloadPages())) await vscode.window.showInformationMessage("请保存草稿后重载窗口。");
+      if (!(await reloadPages())) await vscode.window.showInformationMessage("请保存草稿后重新打开 Claude 面板或会话标签页。");
     } else if (choice) await vscode.commands.executeCommand(choice.command);
   }));
   context.subscriptions.push(vscode.workspace.onDidChangeConfiguration(event => {

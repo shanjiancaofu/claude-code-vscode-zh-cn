@@ -1,5 +1,6 @@
 import * as vscode from "vscode";
 import { PatchReport, PatchStatus } from "../core/types";
+import { configuration } from "./configuration";
 
 export function withPatchProgress<T>(title: string, run: (report: (message: string) => void) => Promise<T>): Thenable<T> {
   return vscode.window.withProgress(
@@ -70,8 +71,31 @@ export function hasClaudeTabs(): boolean {
     tab.input instanceof vscode.TabInputWebview && /(?:^|-)claudeVSCodePanel$/i.test(tab.input.viewType)));
 }
 
-export async function reloadPages(): Promise<boolean> {
-  if (hasClaudeTabs()) return false;
+let deferred: vscode.Disposable | undefined;
+let manualRefresh = false;
+
+function cancelDeferred(): void {
+  deferred?.dispose();
+  deferred = undefined;
+  manualRefresh = false;
+}
+
+export function registerRefresh(context: vscode.ExtensionContext): void {
+  context.subscriptions.push({ dispose: cancelDeferred });
+}
+
+export async function reloadPages(manual = true): Promise<boolean> {
+  if (hasClaudeTabs()) {
+    manualRefresh ||= manual;
+    deferred ??= vscode.window.tabGroups.onDidChangeTabs(() => {
+      if (hasClaudeTabs()) return;
+      const requested = manualRefresh;
+      cancelDeferred();
+      if (requested || configuration().get("autoReloadWebviews", true)) void reloadPages(requested);
+    });
+    return false;
+  }
+  cancelDeferred();
   try {
     await vscode.commands.executeCommand("workbench.action.webview.reloadWebviewAction");
     return true;
@@ -81,15 +105,18 @@ export async function reloadPages(): Promise<boolean> {
   }
 }
 
-export async function offerReload(message: string, showReport: () => Promise<void>): Promise<void> {
-  const choice = hasClaudeTabs()
-    ? await vscode.window.showInformationMessage(message + " Claude 会话标签页已打开，请保存草稿后重载窗口。", "重载窗口", "查看报告")
-    : await vscode.window.showInformationMessage(message, "刷新所有页面", "重载窗口", "查看报告");
-  if (choice === "刷新所有页面" && !(await reloadPages())) {
-    await vscode.window.showWarningMessage("页面刷新失败，请从「Claude 汉化」菜单重载窗口。");
+export async function refreshAfterPatch(files: string[], manual = false): Promise<void> {
+  if (!files.includes("webview/index.js")) return;
+  if (!manual && !configuration().get("autoReloadWebviews", true)) return;
+  const alreadyPending = Boolean(deferred);
+  const refreshed = await reloadPages(manual);
+  if (alreadyPending && deferred && !manual) return;
+  if (refreshed || (!manual && !configuration().get("showNotifications", true))) return;
+  if (deferred) {
+    void vscode.window.showInformationMessage("汉化已写入。保存草稿后，关闭并重新打开 Claude 会话标签页即可使用新译文。");
+  } else {
+    void vscode.window.showWarningMessage("页面刷新失败，请重新打开 Claude 面板或会话标签页。");
   }
-  if (choice === "重载窗口") await vscode.commands.executeCommand("workbench.action.reloadWindow");
-  if (choice === "查看报告") await showReport();
 }
 
 export function statusMessage(status: PatchStatus): string {

@@ -5,7 +5,7 @@
   "command.changelog": "查看更新日志",
   "command.update": "检查插件和简体中文词库更新",
   "command.resetCatalog": "恢复内置词库",
-  "settings.autoUpdateTranslations": "每隔 6 小时检查简体中文完整词库，验证签名并试运行后更新。",
+  "settings.autoUpdateTranslations": "每隔 6 小时检查简体中文完整词库，验签后暂存，下次启动时应用。",
   "settings.showChangelogOnUpdate": "汉化包升级后提示查看更新日志。",
   "command.refresh": "补齐简体中文并刷新所有页面",
   "settings.showStatusBar": "在状态栏显示 Claude 汉化菜单。",

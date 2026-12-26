@@ -8,7 +8,7 @@ import { detectLatestExtension } from "../core/detector";
 import { sha256, writeJson } from "../utils/storage";
 import { configuration, offlineOnly, runtimeOptions, setCatalog } from "./configuration";
 import { isRestored, runManualPatch } from "./automation";
-import { outputChannel, reloadPages } from "./ui";
+import { outputChannel, refreshAfterPatch } from "./ui";
 import { refreshPatchStatus } from "./status-bar";
 
 const repo = "shanjiancaofu/claude-code-vscode-zh-cn";
@@ -16,6 +16,7 @@ const interval = 6 * 60 * 60 * 1000;
 const retryDelay = 5 * 60 * 1000;
 let retryAfter = 0;
 const key = "zhCN.catalog";
+const pendingKey = "zhCN.pendingCatalog";
 interface Cache { version: string; hash: string; engine: string; signature: string }
 let busy = false;
 
@@ -59,7 +60,8 @@ export async function showChangelog(context: vscode.ExtensionContext): Promise<v
   await vscode.commands.executeCommand("markdown.showPreview", uri);
 }
 
-async function switchCatalog(context: vscode.ExtensionContext, next?: Cache, preserveCache = false): Promise<boolean> {
+async function switchCatalog(context: vscode.ExtensionContext, next?: Cache, preserveCache = false,
+  canApply = () => true): Promise<boolean> {
   const file = next && cachePath(context, next.hash);
   const pack = await loadTranslationPack(file);
   if (next && (offlineOnly() || sha256(JSON.stringify(pack)) !== next.hash)) {
@@ -70,19 +72,16 @@ async function switchCatalog(context: vscode.ExtensionContext, next?: Cache, pre
   const target = !isRestored(context) && options.createBackup
     ? await detectLatestExtension(options.targetPath).catch(() => undefined) : undefined;
   const commit = async () => {
+    if (!canApply() || (next && offlineOnly())) throw new Error("词库更新已停用");
     if (!preserveCache) await context.globalState.update(key, next);
   };
   let changed: string[] = [];
   if (target) {
-    changed = await rebuildCatalog(target, pack, options, commit, () => !next || !offlineOnly());
+    changed = await rebuildCatalog(target, pack, options, commit, () => canApply() && (!next || !offlineOnly()));
   } else await commit();
   setCatalog(next ? pack : undefined);
   await refreshPatchStatus();
-  if (changed.includes("webview/index.js") && configuration().get("autoReloadWebviews", true)) await reloadPages();
-  if (changed.some(file => file !== "webview/index.js") && configuration().get("showNotifications", true)) {
-    void vscode.window.showInformationMessage("主程序或设置翻译已更新，保存草稿后重载窗口生效。", "重载窗口")
-      .then(choice => choice ? vscode.commands.executeCommand("workbench.action.reloadWindow") : undefined);
-  }
+  await refreshAfterPatch(changed);
   return changed.length > 0;
 }
 
@@ -90,6 +89,35 @@ async function fetchCatalog(base: string) {
   const [raw, signature] = await Promise.all([download(base), download(base + ".sig")]);
   const hash = await authenticateCatalog(raw, signature);
   return { raw, signature: signature as string, hash };
+}
+
+function checkMinimum(minimum: unknown): void {
+  if (minimum !== undefined && (typeof minimum !== "string" || !/^\d+\.\d+\.\d+$/.test(minimum) || newer(minimum, TOOL_VERSION))) {
+    throw new Error("此词库需要更新汉化插件");
+  }
+}
+
+export async function applyPendingCatalog(context: vscode.ExtensionContext): Promise<void> {
+  const pending = context.globalState.get<Cache>(pendingKey);
+  const enabled = () => !offlineOnly() && configuration().get("autoUpdateTranslations", true) && !isRestored(context);
+  if (!pending || !enabled()) return;
+  try {
+    const pack = await loadTranslationPack(cachePath(context, pending.hash));
+    checkMinimum((pack.meta as { minExtensionVersion?: unknown }).minExtensionVersion);
+    const current = runtimeOptions().catalog ?? await loadTranslationPack();
+    if (pending.version !== pack.meta.version || await authenticateCatalog(pack, pending.signature) !== pending.hash) {
+      throw new Error("待更新词库校验失败");
+    }
+    if (newerCatalog(pack.meta, current.meta)) {
+      await switchCatalog(context, { ...pending, engine: TOOL_VERSION }, false, enabled);
+    }
+  } catch (error) {
+    outputChannel().appendLine(`待更新词库未应用，继续使用本地词库：${String(error)}`);
+    await context.globalState.update("zhCN.lastCheck", 0);
+  }
+  if (enabled() && context.globalState.get<Cache>(pendingKey)?.hash === pending.hash) {
+    await context.globalState.update(pendingKey, undefined);
+  }
 }
 
 async function updateCatalog(context: vscode.ExtensionContext, quiet: boolean): Promise<string> {
@@ -104,24 +132,33 @@ async function updateCatalog(context: vscode.ExtensionContext, quiet: boolean): 
   if (updatedAt !== undefined && (typeof updatedAt !== "string" || !Number.isFinite(Date.parse(updatedAt)))) {
     throw new Error("在线词库更新日期无效");
   }
-  const minimum = remote.meta.minExtensionVersion;
-  if (minimum !== undefined && (typeof minimum !== "string" || !/^\d+\.\d+\.\d+$/.test(minimum) || newer(minimum, TOOL_VERSION))) {
-    throw new Error("此词库需要更新汉化插件");
-  }
+  checkMinimum(remote.meta.minExtensionVersion);
   const pack = await loadTranslationPack();
   const current = runtimeOptions().catalog;
   if (!newerCatalog({ version, updatedAt }, current?.meta ?? pack.meta)) return "简体中文词库已是最新。";
   const file = cachePath(context, hash);
+  const pending = context.globalState.get<Cache>(pendingKey);
+  if (quiet && pending?.hash === hash && await fs.access(file).then(() => true, () => false)) {
+    return "新版词库已准备好。";
+  }
   await writeJson(file, raw);
   const candidate = await loadTranslationPack(file);
   if (!candidate.uiRules?.length || !candidate.settings || !Object.keys(candidate.host).length ||
       !Object.keys(candidate.ui).length || !Object.keys(candidate.package).length) throw new Error("在线词库不完整");
   if (!quiet && await vscode.window.showInformationMessage(`发现简体中文词库 ${version}，切换到新版？`, "应用") !== "应用") return "已取消词库更新。";
   if (offlineOnly() || (quiet && !configuration().get("autoUpdateTranslations", true))) return "已关闭自动更新。";
+  if (quiet) {
+    await context.globalState.update(pendingKey, { version, hash, engine: TOOL_VERSION, signature });
+    if (configuration().get("showNotifications", true)) {
+      void vscode.window.showInformationMessage(`简体中文词库 ${version} 已下载，下次启动时自动使用。可继续当前工作。`);
+    }
+    return "新版词库已准备好。";
+  }
   let changed: boolean | undefined;
   await runManualPatch(async () => {
     if (!offlineOnly() && (!quiet || configuration().get("autoUpdateTranslations", true))) {
       changed = await switchCatalog(context, { version, hash, engine: TOOL_VERSION, signature });
+      await context.globalState.update(pendingKey, undefined);
     }
   });
   if (changed === undefined) throw new Error("当前操作繁忙或更新已停用，请稍后再试。");
@@ -168,6 +205,7 @@ export async function resetCatalog(context: vscode.ExtensionContext): Promise<vo
   if (await vscode.window.showWarningMessage("恢复内置词库并关闭自动词库更新？", { modal: true }, "恢复") !== "恢复") return;
   await runManualPatch(async () => {
     await switchCatalog(context);
+    await context.globalState.update(pendingKey, undefined);
     await configuration().update("autoUpdateTranslations", false, vscode.ConfigurationTarget.Global);
     void vscode.window.showInformationMessage("已恢复内置词库。");
   });

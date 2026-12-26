@@ -1,7 +1,7 @@
 import * as vscode from "vscode";
 import { applyPatch, reapplyPatch, restoreOriginalFiles } from "../core/patcher";
 import { getStatus, latestReportPath, saveStatusReport, showLatestReport } from "../core/report";
-import { confirmApply, confirmRestore, offerReload, outputChannel, reloadPages, writeReport, writeStatus, showStatus, withPatchProgress } from "./ui";
+import { confirmApply, confirmRestore, refreshAfterPatch, outputChannel, writeReport, writeStatus, showStatus, withPatchProgress } from "./ui";
 import { configuration, runtimeOptions } from "./configuration";
 import { rememberRestored, runManualPatch } from "./automation";
 import { showResiduals } from "./residuals";
@@ -57,7 +57,7 @@ export function registerCommands(context: vscode.ExtensionContext): void {
     const report = await withPatchProgress("补齐简体中文", onProgress => applyPatch({ ...options, onProgress }));
     writeReport(report);
     await rememberRestored(context, false);
-    if (!(await reloadPages())) await offerReload("补丁检查完成，可重载窗口使汉化生效。", showReportCommand);
+    await refreshAfterPatch(["webview/index.js"], true);
     await refreshPatchStatus();
   });
 
@@ -83,7 +83,7 @@ export function registerCommands(context: vscode.ExtensionContext): void {
     }
     if (configuration().get<boolean>("showReportAfterPatch", true)) outputChannel().show(true);
     await refreshPatchStatus();
-    await offerReload("中文补丁已应用。建议重新加载 VS Code 窗口以生效。", showReportCommand);
+    await refreshAfterPatch(report.files.filter(f => f.sha256Before !== f.sha256After).map(f => f.relativePath));
   });
 
   register("claudeCodeZhCnPatch.restore", async () => {
@@ -94,7 +94,8 @@ export function registerCommands(context: vscode.ExtensionContext): void {
     writeReport(report);
     if (configuration().get<boolean>("showReportAfterPatch", true)) outputChannel().show(true);
     await refreshPatchStatus();
-    await offerReload("已恢复英文并暂停自动汉化。手动应用汉化即可恢复自动检查。", showReportCommand);
+    await refreshAfterPatch(report.files.filter(f => f.sha256Before !== f.sha256After).map(f => f.relativePath));
+    void vscode.window.showInformationMessage("已恢复英文并暂停自动汉化。手动应用汉化即可恢复自动检查。");
   });
 
   register("claudeCodeZhCnPatch.restoreBeforeUninstall", async () => {
@@ -127,12 +128,8 @@ export function registerCommands(context: vscode.ExtensionContext): void {
       reapplyPatch({ ...runtimeOptions(), onProgress }));
     await rememberRestored(context, false);
     writeReport(report);
-    if (!report.availableReplacements) {
-      await vscode.window.showInformationMessage("当前翻译规则均已应用，无需重复修改。");
-      await refreshPatchStatus();
-      return;
-    }
     await refreshPatchStatus();
-    await offerReload("中文翻译规则已重新应用。建议重新加载 VS Code 窗口。", showReportCommand);
+    // Reapply can remove old translations even when no new rule matches.
+    await refreshAfterPatch(["webview/index.js"]);
   });
 }

@@ -6,7 +6,7 @@ import { verifyPendingHost } from "../core/backup";
 import { TARGET_DIRECTORY_PREFIX, TARGET_EXTENSION_ID } from "../core/constants";
 import { applyPatch } from "../core/patcher";
 import { runtimeOptions, configuration } from "./configuration";
-import { outputChannel, reloadPages, writeReport } from "./ui";
+import { outputChannel, refreshAfterPatch, writeReport } from "./ui";
 import { refreshPatchStatus, setPatchStatusError, setPatchStatusWorking } from "./status-bar";
 
 let pending: NodeJS.Timeout | undefined;
@@ -52,7 +52,7 @@ async function stagedTarget() {
   return detectStagedExtension(current.extensionPath, current.packageJSON.version);
 }
 
-async function runAutomaticPatch(context: vscode.ExtensionContext, reason: Trigger): Promise<void> {
+async function runAutomaticPatch(context: vscode.ExtensionContext, reason: Trigger, prepare?: () => Promise<void>): Promise<void> {
   if (disposed) return;
   if (manualBusy || activeRun) {
     if (reason !== "startup") schedule(context, reason, 1500);
@@ -101,25 +101,15 @@ async function runAutomaticPatch(context: vscode.ExtensionContext, reason: Trigg
         await refreshPatchStatus();
         return;
       }
-      const report = await applyPatch({ ...options, automatic: true, onProgress: setPatchStatusWorking });
+      await prepare?.();
+      const report = await applyPatch({ ...runtimeOptions(), automatic: true, onProgress: setPatchStatusWorking });
       writeReport(report);
       lastReportedError = undefined;
       if (report.availableReplacements) {
         outputChannel().appendLine(`Automatic ${reason} patch applied: ${report.availableReplacements} replacements.`);
       }
       const changed = report.files.filter(file => file.sha256Before !== file.sha256After);
-      const pageChanged = changed.some(file => file.relativePath === "webview/index.js");
-      const refreshed = pageChanged && configuration().get<boolean>("autoReloadWebviews", true) && await reloadPages();
-      if (changed.length && configuration().get<boolean>("showNotifications", true)) {
-        const message = refreshed ? "汉化已更新，已刷新 Webview。"
-          : "汉化已更新。";
-        if (!refreshed || changed.some(file => file.relativePath !== "webview/index.js")) {
-          const detail = refreshed ? "命令和设置的更改将在窗口重载后生效。" : "重载窗口后生效。";
-          void vscode.window.showInformationMessage(message + detail, "重载窗口").then(choice => {
-            if (choice) return vscode.commands.executeCommand("workbench.action.reloadWindow");
-          });
-        } else void vscode.window.showInformationMessage(message);
-      }
+      await refreshAfterPatch(changed.map(file => file.relativePath));
       await refreshPatchStatus();
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
@@ -160,7 +150,7 @@ function schedule(context: vscode.ExtensionContext, reason: Trigger, delay: numb
   }, delay);
 }
 
-export function registerAutomation(context: vscode.ExtensionContext): void {
+export function registerAutomation(context: vscode.ExtensionContext, prepare?: () => Promise<void>): void {
   disposed = false;
   let observedTarget = targetSignature();
   context.subscriptions.push(vscode.extensions.onDidChange(() => {
@@ -187,5 +177,5 @@ export function registerAutomation(context: vscode.ExtensionContext): void {
     clearTimeout(stagedTimer);
     clearTimeout(pending);
   } });
-  void runAutomaticPatch(context, "startup");
+  void runAutomaticPatch(context, "startup", prepare);
 }

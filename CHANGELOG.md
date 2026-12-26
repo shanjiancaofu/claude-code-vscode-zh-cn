@@ -1,5 +1,12 @@
 # 更新日志 / Changelog
 
+## 1.3.1 - 2026-12-26
+
+- 后台词库更新只下载和验签，提示下次打开 VS Code 再应用。手动检查仍可立即应用。
+
+- 统一启动汉化、词库更新与手动应用的刷新流程，取消正常更新后的重复窗口重载提示。打开 Claude 编辑器会话时，合并刷新请求并推迟到最后一个会话标签页关闭。
+- Refresh webviews after patching without repeated window reload prompts. Defer refresh until the last Claude editor tab closes.
+
 ## 1.3.0 - 2026-12-23
 
 ### 中文
